@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="716" viewBox="0 0 1200 716" font-family="Inter, sans-serif">
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+        </marker>
+        <marker id="arrowK" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/>
+        </marker>
+        <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.10"/>
+        </filter>
+    </defs>
+
+    <rect width="1200" height="716" fill="#ffffff"/>
+
+    <!-- Client -->
+    <g filter="url(#shadow)">
+        <rect x="470" y="36" width="260" height="64" rx="12" fill="#1e293b"/>
+    </g>
+    <text x="600" y="75" text-anchor="middle" font-size="18" font-weight="600" fill="#ffffff">Spring Shell Client</text>
+
+    <!-- Service panels -->
+    <!-- Customer -->
+    <g filter="url(#shadow)">
+        <rect x="60" y="170" width="320" height="350" rx="16" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+    </g>
+    <text x="80" y="198" font-size="15" font-weight="700" fill="#1d4ed8">Customer Service</text>
+    <rect x="84" y="218" width="232" height="92" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="200" y="256" text-anchor="middle" font-size="16" font-weight="600" fill="#0f172a">REST API</text>
+    <text x="200" y="280" text-anchor="middle" font-size="13" fill="#475569">Saga coordinator · Participant</text>
+
+    <!-- Wallet -->
+    <g filter="url(#shadow)">
+        <rect x="440" y="170" width="320" height="350" rx="16" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+    </g>
+    <text x="460" y="198" font-size="15" font-weight="700" fill="#047857">Wallet Service</text>
+    <rect x="464" y="218" width="232" height="92" rx="10" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>
+    <text x="580" y="256" text-anchor="middle" font-size="16" font-weight="600" fill="#0f172a">REST API</text>
+    <text x="580" y="280" text-anchor="middle" font-size="13" fill="#475569">Participant</text>
+
+    <!-- Wagering -->
+    <g filter="url(#shadow)">
+        <rect x="820" y="170" width="320" height="350" rx="16" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+    </g>
+    <text x="840" y="198" font-size="15" font-weight="700" fill="#b45309">Wagering Service</text>
+    <rect x="844" y="218" width="232" height="92" rx="10" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="960" y="256" text-anchor="middle" font-size="16" font-weight="600" fill="#0f172a">REST API</text>
+    <text x="960" y="280" text-anchor="middle" font-size="13" fill="#475569">Saga coordinator · Participant</text>
+
+    <!-- HTTP edges -->
+    <g fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)">
+        <path d="M540,100 C540,160 260,150 260,218"/>
+        <path d="M600,100 L600,218" />
+        <path d="M660,100 C660,160 1010,150 1010,218"/>
+    </g>
+    <g font-size="12" font-weight="600" fill="#475569" letter-spacing="1">
+        <text x="372" y="150">HTTP</text>
+        <text x="608" y="160">HTTP</text>
+        <text x="820" y="150">HTTP</text>
+    </g>
+
+    <!-- API -> DB -->
+    <g fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)">
+        <path d="M200,310 L200,376"/>
+        <path d="M580,310 L580,376"/>
+        <path d="M960,310 L960,376"/>
+    </g>
+
+    <!-- Databases (cylinders) -->
+    <g id="db">
+    </g>
+    <g stroke-width="1.5">
+        <!-- Customer DB -->
+        <path d="M140,392 L140,462 A60,13 0 0 0 260,462 L260,392" fill="#dbeafe" stroke="#3b82f6"/>
+        <ellipse cx="200" cy="392" rx="60" ry="13" fill="#bfdbfe" stroke="#3b82f6"/>
+        <!-- Wallet DB -->
+        <path d="M520,392 L520,462 A60,13 0 0 0 640,462 L640,392" fill="#d1fae5" stroke="#10b981"/>
+        <ellipse cx="580" cy="392" rx="60" ry="13" fill="#a7f3d0" stroke="#10b981"/>
+        <!-- Wagering DB -->
+        <path d="M900,392 L900,462 A60,13 0 0 0 1020,462 L1020,392" fill="#fef3c7" stroke="#f59e0b"/>
+        <ellipse cx="960" cy="392" rx="60" ry="13" fill="#fde68a" stroke="#f59e0b"/>
+    </g>
+    <g text-anchor="middle">
+        <text x="200" y="433" font-size="14" font-weight="600" fill="#0f172a">Customer DB</text>
+        <text x="200" y="452" font-size="11.5" fill="#475569">RDBMS</text>
+        <text x="580" y="433" font-size="14" font-weight="600" fill="#0f172a">Wallet DB</text>
+        <text x="580" y="452" font-size="11.5" fill="#475569">RDBMS</text>
+        <text x="960" y="433" font-size="14" font-weight="600" fill="#0f172a">Wagering DB</text>
+        <text x="960" y="452" font-size="11.5" fill="#475569">RDBMS</text>
+    </g>
+
+    <!-- Kafka -->
+    <g filter="url(#shadow)">
+        <rect x="60" y="604" width="1080" height="84" rx="14" fill="#1c1917"/>
+    </g>
+    <text x="600" y="653" text-anchor="middle" font-size="20" font-weight="700" fill="#ffffff">Apache Kafka</text>
+
+    <!-- CDC: DB -> Kafka -->
+    <g fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#arrowK)">
+        <path d="M200,476 L200,602"/>
+        <path d="M580,476 L580,602"/>
+        <path d="M960,476 L960,602"/>
+    </g>
+    <!-- Consume: Kafka -> API -->
+    <g fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)">
+        <path d="M352,604 L352,264 L318,264"/>
+        <path d="M732,604 L732,264 L698,264"/>
+        <path d="M1112,604 L1112,264 L1078,264"/>
+    </g>
+    <g font-size="12" font-weight="600" letter-spacing="1">
+        <text x="210" y="566" fill="#c2410c">CDC</text>
+        <text x="590" y="566" fill="#c2410c">CDC</text>
+        <text x="970" y="566" fill="#c2410c">CDC</text>
+        <text x="342" y="566" text-anchor="end" fill="#475569">CONSUME</text>
+        <text x="722" y="566" text-anchor="end" fill="#475569">CONSUME</text>
+        <text x="1102" y="566" text-anchor="end" fill="#475569">CONSUME</text>
+    </g>
+</svg>
