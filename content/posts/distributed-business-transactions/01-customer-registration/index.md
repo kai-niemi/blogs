@@ -4,8 +4,8 @@ subtitle: "From At-Least-Once Delivery to Exactly-Once Effects"
 description: >-
   Implementing distributed business transactions using sagas, transactional outboxes,
   change data capture and durable compensation with CockroachDB, Kafka Streams and Spring Boot.
-date: 2026-12-06
-draft: true
+date: 2026-12-08
+draft: false
 series:
   - "Distributed Business Transactions"
 series_order: 1
