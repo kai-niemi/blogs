@@ -1,0 +1,13 @@
+.post-single .entry-cover {
+    position: relative;
+    overflow: hidden;
+}
+
+.snowfall-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    border-radius: inherit;
+}
