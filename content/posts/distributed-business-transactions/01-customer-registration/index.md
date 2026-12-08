@@ -520,7 +520,7 @@ TransferIds.reversalOf(idempotencyKey)
 Both transactions remain in the ledger, and the wallet retains the accounts created during registration. Unlike rolling
 back a database transaction, compensation does not restore the entire system to its original state.
 
-In a demonstration on 2026-12-06, the reversal was recorded 119 ms after the welcome bonus.
+In one demonstration, the reversal was recorded 119 ms after the welcome bonus.
 
 | Time (UTC) | Operation | Customer account |
 |---|---|---:|
@@ -580,16 +580,21 @@ The problem is that the absence of a transaction can mean two different things:
 
 The ledger alone cannot distinguish between them.
 
-The wallet maintains a separate `saga_step` table. Its relevant columns are:
+The wallet maintains a separate `saga_step` table:
 
 ```sql
-saga_id    uuid        not null,
-step       varchar(32) not null,
-state      varchar(16) not null,
-outcome    varchar(16) null,
-updated_at timestamptz not null default now(),
+create table if not exists saga_step
+(
+    saga_id    uuid        not null,
+    step       varchar(32) not null,
+    state      varchar(16) not null,
+    outcome    varchar(16) null,      -- APPROVED | REJECTED from the forward step; null if compensated first
+    updated_at timestamptz not null default now(),
 
-primary key (saga_id, step)
+    primary key (saga_id, step),
+    constraint check_saga_step_state check (state in ('DONE', 'COMPENSATED')),
+    constraint check_saga_step_outcome check (outcome is null or outcome in ('APPROVED', 'REJECTED'))
+);
 ```
 
 The participant state is either `DONE` or `COMPENSATED`, with an outcome of `APPROVED` or `REJECTED` for a decided
@@ -674,8 +679,12 @@ happening in the first place.
 
 ## At-least-once delivery
 
-The implementation assumes at-least-once message delivery. Kafka's exactly-once processing semantics do not extend to
-independently committed database transactions. Requests, participant replies and joined replies may all be delivered
+The implementation assumes at-least-once message delivery. 
+
+Kafka's [exactly-once processing semantics](https://kafka.apache.org/documentation/#semantics) 
+do not extend to independently committed database transactions.
+
+Requests, participant replies and joined replies may all be delivered
 more than once. What matters is how many times the intended business effect takes place.
 
 There are different identities involved in suppressing the effects of these duplicates:
@@ -853,8 +862,7 @@ The integration suite can be executed using:
 ./mvnw clean -Pit verify
 ```
 
-On 2026-12-06, all 248 unit tests and 119 integration tests passed, as did the smoke test. The source code and tests are
-unchanged in the `v1.0.0` release.
+All 248 unit tests and 119 integration tests passed, as did the smoke test, when verifying the v1.0.0 release.
 
 ## Exactly-once effects
 
