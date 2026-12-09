@@ -2,8 +2,7 @@
 title: "Distributed Business Transactions, Part 1: Customer Registration"
 subtitle: "From At-Least-Once Delivery to Exactly-Once Effects"
 description: >-
-  Implementing distributed business transactions using sagas, transactional outboxes,
-  change data capture and durable compensation with CockroachDB, Kafka Streams and Spring Boot.
+  Coordinating independently committed transactions using sagas, transactional outboxes, CDC and durable compensation.
 date: 2026-12-08
 draft: false
 series:
@@ -44,7 +43,7 @@ I'm interested in understanding which parts of the complexity are inherent in di
 which parts are a consequence of how we choose to coordinate them. In some cases, we may be able to avoid much of that
 complexity by reconsidering the business process itself.
 
-The source code used in this series is available on [GitHub](https://github.com/kai-niemi/betting-system/tree/main).
+> The source code used in this series is available on [GitHub](https://github.com/kai-niemi/betting-system/tree/main).
 
 The betting domain is deliberately simplified to focus on three customer journeys:
 
