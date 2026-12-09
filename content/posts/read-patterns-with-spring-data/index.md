@@ -42,12 +42,12 @@ Before looking at fetch strategies, it helps to understand how JPA manages entit
 An entity can exist in several states:
 
 - **Transient:** A newly created object that is not associated with a persistence context.
-- **Managed:** An entity associated with a persistence context. Hibernate tracks changes and can synchronise them with
+- **Managed:** An entity associated with a persistence context. Hibernate tracks changes and can synchronize them with
   the database.
 - **Detached:** An entity that was previously managed but is no longer associated with a persistence context.
 - **Removed:** An entity scheduled for deletion.
 
-The persistence context maintains the identity of managed entities and coordinates their synchronisation with the
+The persistence context maintains the identity of managed entities and coordinates their synchronization with the
 database.
 
 ## 1.1 The first-level cache
@@ -125,7 +125,7 @@ The reference can often be used to establish the foreign-key relationship withou
 However, a reference does not guarantee that the referenced row exists. Depending on the mapping and when the reference
 is accessed, Hibernate may defer database access until later.
 
-If the referenced customer does not exist, the operation may fail when the proxy is initialised or when the database
+If the referenced customer does not exist, the operation may fail when the proxy is initialized or when the database
 enforces the foreign-key constraint.
 
 Entity references are useful when the application already knows the identifier and does not need the referenced entity's
@@ -230,7 +230,7 @@ public void processOrders() {
 }
 ```
 
-Assuming the collections are not already initialised and batch fetching is not enabled, Hibernate may execute one query
+Assuming the collections are not already initialized and batch fetching is not enabled, Hibernate may execute one query
 to load the orders, followed by one query for each order's items.
 
 Conceptually:
@@ -391,9 +391,9 @@ plans.
 JPA distinguishes between two entity graph types:
 
 - **Fetch graph (`fetchgraph`):** Attributes included in the graph are treated as eager, while unspecified attributes
-  are treated as lazy, subject to provider behaviour.
+  are treated as lazy, subject to provider behavior.
 - **Load graph (`loadgraph`):** Attributes included in the graph are treated as eager, while unspecified attributes
-  retain their mapping-defined fetch behaviour.
+  retain their mapping-defined fetch behavior.
 
 Spring Data JPA supports both through the `type` attribute of `@EntityGraph`.
 The fetch graph explicitly identifies the associations required for this operation.
@@ -427,7 +427,7 @@ FROM order_item
 WHERE order_id IN (?, ?, ?, ?);
 ```
 
-Instead of issuing 100 separate collection queries, Hibernate may initialise the collections in a few batches.
+Instead of issuing 100 separate collection queries, Hibernate may initialize the collections in a few batches.
 The exact number of queries depends on the batch size, mappings, and access pattern.
 
 Batch fetching is particularly useful when the application accesses lazy associations across a collection of parent
@@ -456,7 +456,7 @@ For example:
 private List<OrderItem> items = new ArrayList<>();
 ```
 
-When one collection is initialised, Hibernate can fetch collections for other relevant parent entities using a secondary
+When one collection is initialized, Hibernate can fetch collections for other relevant parent entities using a secondary
 query based on the original parent selection.
 
 This can reduce the number of queries without requiring a join fetch.
@@ -464,7 +464,7 @@ However, subselect fetching may load more collections than the application actua
 It is therefore most useful when the application typically accesses the same collection across the complete set of
 retrieved parent entities.
 
-Subselect fetching is a Hibernate-specific feature rather than portable JPA functionality. Its behaviour also depends on
+Subselect fetching is a Hibernate-specific feature rather than portable JPA functionality. Its behavior also depends on
 how the parent entities were loaded and which entities remain associated with the persistence context.
 
 As with other fetch strategies, the generated SQL should be inspected rather than assuming a particular approach will be
@@ -551,7 +551,7 @@ Managed entities remain useful when the application needs to:
 
 - Modify persistent state through JPA.
 - Navigate associations within a transaction.
-- Apply domain behaviour involving several mapped properties.
+- Apply domain behavior involving several mapped properties.
 - Benefit from persistence-context identity and dirty checking.
 
 The distinction is primarily about the purpose of the operation.
@@ -561,7 +561,7 @@ If it needs to work with a persistent domain object, loading an entity may be th
 # 5. Managing the Persistence Context
 
 Fetch strategies are closely related to transaction boundaries and persistence-context lifetime.
-A lazy association can normally be initialised while the entity remains associated with an open persistence context
+A lazy association can normally be initialized while the entity remains associated with an open persistence context
 capable of loading it.
 
 ## 5.1 Lazy initialization failures
@@ -578,7 +578,7 @@ public Order findOrder(UUID orderId) {
 With Open Session in View disabled and no surrounding transaction, the persistence context normally closes after the
 repository operation. The returned entity is then detached.
 
-Accessing an uninitialised collection later can fail:
+Accessing an uninitialized collection later can fail:
 
 ```java
 Order order = orderService.findOrder(orderId);
@@ -618,9 +618,9 @@ This avoids returning an entity graph whose lazy associations might be accessed 
 
 Spring Boot applications using JPA may have Open Session in View enabled.
 
-This keeps the persistence context open during web request processing, allowing lazy associations to be initialised
+This keeps the persistence context open during web request processing, allowing lazy associations to be initialized
 after the service transaction has completed. Although convenient, this can hide database access in controllers, 
-serialisers, or view rendering.
+serializers, or view rendering.
 
 For example, serializing an entity graph may trigger additional SQL queries long after the application service has
 returned. These queries may execute outside the service transaction and make database access patterns difficult 
@@ -657,7 +657,7 @@ With Hibernate, Spring can configure the session for read-only operation, reduci
 overhead for entities loaded within the transaction.
 
 However, `readOnly = true` should not be treated as a universal database-enforced prohibition against writes.
-Its exact behaviour depends on the transaction manager, persistence provider, and database configuration.
+Its exact behavior depends on the transaction manager, persistence provider, and database configuration.
 It is primarily a declaration of intent that can enable optimizations.
 
 # 6. Inspecting Generated SQL
@@ -789,7 +789,7 @@ A few principles are worth keeping in mind:
 - **Avoid N+1 queries.** Use fetch joins, entity graphs, batch fetching, or projections where appropriate.
 - **Avoid over-fetching.** Loading large entity graphs or joining multiple collections can be as expensive as executing too many small queries.
 - **Use projections for read-only results.** Managed entities are not always necessary.
-- **Keep database access within clear boundaries.** Avoid relying on Open Session in View to initialise associations during response processing.
+- **Keep database access within clear boundaries.** Avoid relying on Open Session in View to initialize associations during response processing.
 - **Inspect the generated SQL.** The actual database workload matters more than the apparent simplicity of the repository method.
 
 # Conclusion

@@ -484,7 +484,7 @@ without knowing whether the wallet has processed the request.
 A saga in the `ROLLBACK` state does not mean that compensation has completed. It means that the coordinator has decided
 to roll back the registration and persisted the corresponding instruction.
 
-The coordinator does not track acknowledgements of compensation in this implementation. If the wallet fails to process
+The coordinator does not track acknowledgments of compensation in this implementation. If the wallet fails to process
 the rollback and the message ends up in a dead-letter topic, the registration remains rolled back even though the
 welcome bonus may not have been reversed.
 
@@ -575,7 +575,7 @@ deterministic transaction ID doesn't help.
 The problem is that the absence of a transaction can mean two different things:
 
 - The registration has not yet been processed.
-- The registration has been cancelled and must never be processed.
+- The registration has been canceled and must never be processed.
 
 The ledger alone cannot distinguish between them.
 
@@ -651,7 +651,7 @@ sequenceDiagram
 
 If the forward operation wins the race, it grants the bonus and records its outcome. The compensation must then reverse
 the bonus, with the reversal and the transition to `COMPENSATED` committing in the same local transaction. Both
-operations synchronise through the same participant key.
+operations synchronize through the same participant key.
 
 Before considering participant record expiration, the possible transitions are:
 

@@ -23,7 +23,7 @@ cover:
 
 Several business drivers can justify adopting a multi-region deployment strategy:
 
-- **Business continuity:** Maintain service availability during data centre or regional disruptions.
+- **Business continuity:** Maintain service availability during data center or regional disruptions.
 - **Customer experience:** Serve customers worldwide with predictable, low latency.
 - **Scalability:** Adapt capacity to different markets and changing traffic volumes.
 - **Regulatory compliance:** Address data residency, operational resilience, and concentration risk requirements.
@@ -42,7 +42,7 @@ failure occurs.
 
 ## Multi-Active Systems
 
-A multi-active system serves production traffic concurrently from multiple data centres or regions.
+A multi-active system serves production traffic concurrently from multiple data centers or regions.
 
 Workloads are distributed across deployment sites based on factors such as geographic proximity, capacity, and data
 locality. Each site actively contributes to the production workload rather than acting exclusively as a standby
@@ -58,7 +58,7 @@ acknowledged writes that have not yet been replicated.
 In the second, database replicas coordinate through consensus before writes are acknowledged. This article focuses on
 this model, where consensus-based replication provides the foundation for durability and transactional consistency.
 
-If a data centre becomes unavailable, traffic can be redirected to other active sites. Since those sites already serve
+If a data center becomes unavailable, traffic can be redirected to other active sites. Since those sites already serve
 production traffic, recovery does not require activating an entirely separate environment.
 
 This does not mean failover disappears. Load balancers must detect failures, connections may be interrupted, and
@@ -133,7 +133,7 @@ Careful data placement can reduce this overhead by keeping frequently accessed d
 
 To contrast multi-active systems, consider traditional **active-passive architectures**.
 
-An active-passive system serves production traffic from a designated primary data centre or region. A secondary
+An active-passive system serves production traffic from a designated primary data center or region. A secondary
 environment maintains replicated data and sufficient infrastructure to take over if the primary becomes unavailable.
 
 The architecture is typically designed around the assumption that one location owns the active workload.
@@ -151,7 +151,7 @@ This approach has several limitations:
   they are lost if it is promoted.
 - **Recovery time:** Promoting replicas and redirecting traffic takes time.
 - **Operational complexity:** Failover procedures must account for incomplete replication, network partitions, and the
-  risk of split-brain behaviour.
+  risk of split-brain behavior.
 - **Testing difficulties:** Disaster recovery procedures may be exercised infrequently, allowing configuration drift and
   hidden dependencies to accumulate.
 

@@ -24,7 +24,7 @@ Distributed applications frequently need to coordinate operations across multipl
 might update a database and acknowledge a message, or persist a record and invoke a remote API.
 
 The challenge is that these operations are independent. A successful database commit does not guarantee that a message
-acknowledgement or remote API call will succeed.
+acknowledgment or remote API call will succeed.
 
 One commonly adopted strategy is **best-effort one-phase commit (1PC)**. Rather than introducing a distributed
 transaction coordinator, it relies on careful transaction ordering and idempotent processing to reduce the risk of
@@ -57,7 +57,7 @@ participant D as Database
     A->>B: Acknowledge message
 ```
 
-The database commit and message acknowledgement are separate operations. Even if both are individually transactional,
+The database commit and message acknowledgment are separate operations. Even if both are individually transactional,
 there is no shared transaction covering them.
 
 Suppose the database commit succeeds but the application crashes before acknowledging the message. The broker may
@@ -125,8 +125,8 @@ The intended processing sequence is:
 5. The broker acknowledges the message.
 
 The example assumes that the JMS listener container is configured to acknowledge or commit message consumption only
-after successful processing. The exact behaviour depends on the listener container, transaction manager, and
-acknowledgement configuration. The `@Transactional` annotation alone does not establish a distributed transaction
+after successful processing. The exact behavior depends on the listener container, transaction manager, and
+acknowledgment configuration. The `@Transactional` annotation alone does not establish a distributed transaction
 between JMS and the database.
 
 ### Why Commit Ordering Matters
@@ -185,7 +185,7 @@ provider may defer inserts, updates, and deletes until flush or transaction comm
 may also be evaluated.
 
 Explicitly flushing the persistence context can expose some failures earlier, but it does not guarantee that the
-transaction will commit successfully. Deadlocks, serialisation failures, connection loss, and other commit-time failures
+transaction will commit successfully. Deadlocks, serialization failures, connection loss, and other commit-time failures
 may still occur.
 
 The important requirement is that the database transaction commits successfully before the broker acknowledges the

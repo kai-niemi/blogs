@@ -321,7 +321,7 @@ Serializable isolation ensures that concurrent transactions produce results equi
 This guarantee depends on every relevant state modification advancing the corresponding resource version. Versions must
 not be reused or reset in ways that could make an earlier token valid again.
 
-Contention may cause serialisation failures that require retrying the transaction. The precondition must
+Contention may cause serialization failures that require retrying the transaction. The precondition must
 be re-evaluated on each attempt using the original client-supplied token, ensuring that a retry cannot silently proceed
 against resource state that has since changed.
 
@@ -476,7 +476,7 @@ accidentally share the same namespace.
 
 When a request arrives, the server distinguishes four situations:
 
-| Situation                           | Server behaviour                        |
+| Situation                           | Server behavior                        |
 |-------------------------------------|----------------------------------------|
 | New key                             | Accept the operation for execution     |
 | Existing key, different request     | Reject conflicting key reuse           |
@@ -503,7 +503,7 @@ The server needs an atomic mechanism for claiming the key, typically backed by a
 equivalent concurrency control.
 
 The following pseudocode assumes that atomic key acquisition resolves concurrent claims by waiting for the competing
-transaction or returning an explicit in-progress outcome. The exact behaviour depends on the persistence strategy.
+transaction or returning an explicit in-progress outcome. The exact behavior depends on the persistence strategy.
 
 Conceptually:
 
@@ -544,7 +544,7 @@ FUNCTION submitTransfer(key, request):
 
 This is illustrative pseudocode rather than a complete database algorithm.
 
-The atomic claim must serialise concurrent requests using the same key. If another transaction currently holds the
+The atomic claim must serialize concurrent requests using the same key. If another transaction currently holds the
 claim, the server can wait for its outcome or return a documented in-progress response. If that transaction aborts, a
 subsequent attempt may acquire the key and execute the operation.
 
@@ -562,7 +562,7 @@ Alternatively, an implementation can rely on transactional key claiming and data
 persisting a separate in-progress record. Concurrent requests may block or conflict until the original transaction
 commits or aborts.
 
-The choice depends on the desired API behaviour and persistence model.
+The choice depends on the desired API behavior and persistence model.
 
 In either case, the server must distinguish between:
 
@@ -625,7 +625,7 @@ No additional transfer is executed.
 Unlike resource-state preconditions, idempotency keys allow the server to identify a previously completed operation and
 recover its outcome.
 
-An API could instead return `200 OK` with the existing result. Both behaviours are possible, but the response semantics
+An API could instead return `200 OK` with the existing result. Both behaviors are possible, but the response semantics
 should be documented and consistent.
 
 ### Implementation B: Referencing the Created Resource
@@ -739,7 +739,7 @@ The implementation supports both `READ COMMITTED` and `SERIALIZABLE` transaction
 competing requests are coordinated through PostgreSQL's unique constraint and atomic `INSERT ... ON CONFLICT` operation.
 A waiting request can observe the committed idempotency record and retrieve the existing order.
 
-Under `SERIALIZABLE`, a competing request may instead encounter a serialisation failure (`SQLSTATE 40001`). The
+Under `SERIALIZABLE`, a competing request may instead encounter a serialization failure (`SQLSTATE 40001`). The
 application retries the entire transaction, allowing the retry to observe the committed record and return the existing
 order without executing the business operation again.
 
@@ -747,7 +747,7 @@ order without executing the business operation again.
 
 Unlike storing the original response, retrieving the existing order may return its current representation.
 
-For example, if the order was subsequently cancelled, a retry could return the same order identifier with a cancelled
+For example, if the order was subsequently canceled, a retry could return the same order identifier with a canceled
 status.
 
 The operation remains idempotent because no additional order is created.
@@ -783,7 +783,7 @@ The API should therefore define:
 - Whether completed responses are replayed.
 - Which operation outcomes are retained.
 
-The retention period should reflect realistic client retry behaviour and the business consequences of duplicate
+The retention period should reflect realistic client retry behavior and the business consequences of duplicate
 execution.
 
 For financial operations, an application may also require durable business-level uniqueness constraints independent of
@@ -836,7 +836,7 @@ Both stateless preconditions and idempotency keys can help prevent unintended du
 | Property                 | Stored response               | Resource reference         |
 |--------------------------|-------------------------------|----------------------------|
 | Stored result            | Original HTTP response        | Created resource ID        |
-| Retry behaviour           | Replay recorded response      | Retrieve existing resource |
+| Retry behavior           | Replay recorded response      | Retrieve existing resource |
 | Response consistency     | Original response             | Potentially current state  |
 | Storage overhead         | Depends on response size      | Typically smaller          |
 | Resource deletion        | Response can remain available | Requires explicit handling |

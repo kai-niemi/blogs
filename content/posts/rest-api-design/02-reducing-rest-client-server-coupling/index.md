@@ -51,9 +51,9 @@ if (order.status() == PLACED) {
 }
 ```
 
-This client embeds an eligibility assumption: an order in the placed state can be cancelled. It also relies on a
+This client embeds an eligibility assumption: an order in the placed state can be canceled. It also relies on a
 predefined operation for submitting the cancellation request. Suppose the business introduces a cancellation deadline:
-orders may now be cancelled only within 30 minutes of placement. The client-side condition is wrong, and consumers that
+orders may now be canceled only within 30 minutes of placement. The client-side condition is wrong, and consumers that
 copied the rule need attention.
 
 A server-computed `canCancel` property solves that problem without hypermedia:
@@ -282,7 +282,7 @@ prematurely.
 
 But what happens when `os:pay` is absent?
 The client may need to refresh the representation, follow another advertised interaction, report that payment is
-unavailable, or stop processing. Which behaviour is appropriate depends on the application's goal and contract.
+unavailable, or stop processing. Which behavior is appropriate depends on the application's goal and contract.
 
 Hypermedia communicates interaction availability. It does not automatically provide a waiting or recovery strategy.
 The distinction becomes important when workflows evolve. Changing the availability or ordering of known interactions can

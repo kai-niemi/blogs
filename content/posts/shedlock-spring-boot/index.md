@@ -163,8 +163,8 @@ The `usingDbTime()` option uses the database server's clock for lock timestamps 
 application clocks. It also uses database-specific SQL that helps avoid insert conflicts during lock acquisition.
 ShedLock recommends enabling this option for supported databases.
 
-This does not synchronise Spring's scheduled triggers across application instances. ShedLock still assumes reasonably
-synchronised application clocks, and all instances must use the same logically consistent database and lock table.
+This does not synchronize Spring's scheduled triggers across application instances. ShedLock still assumes reasonably
+synchronized application clocks, and all instances must use the same logically consistent database and lock table.
 
 ## Scheduling a Cluster Singleton
 
@@ -194,7 +194,7 @@ scheduled invocations. Calls from within the same class bypass the proxy and the
 The `@Scheduled` annotation triggers the task every five minutes on every application instance, while `@SchedulerLock`
 coordinates execution through the shared database.
 
-The lock parameters control its behaviour:
+The lock parameters control its behavior:
 
 - **`name`** identifies the shared lock. Every instance must use the same name for the same task, while different tasks
   should use distinct names.
@@ -273,7 +273,7 @@ one that is unnecessarily long delays recovery after a crashed instance.
 
 ShedLock relies on atomic conditional updates to coordinate lock acquisition and does not require `serializable`
 transaction isolation. PostgreSQL's default `READ COMMITTED` isolation is sufficient. Higher isolation levels provide no
-additional benefit for lock acquisition and may introduce serialisation errors under contention.
+additional benefit for lock acquisition and may introduce serialization errors under contention.
 
 The database's replication guarantees also matter. With [asynchronous replication](/multi-active-systems-and-multi-region-architectures/), 
 an acknowledged lock acquisition may be lost during failover, allowing another instance to acquire the same lock while the original task is still running.
@@ -300,7 +300,7 @@ Typical examples include:
 
 - Periodic cleanup and data housekeeping.
 - Cache refreshes.
-- Scheduled imports and synchronisation.
+- Scheduled imports and synchronization.
 - Maintenance operations.
 - Batch jobs that tolerate occasional duplicate execution.
 

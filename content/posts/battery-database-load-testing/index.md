@@ -214,7 +214,7 @@ Accounts are deliberately drawn from a small set of cities, increasing the proba
 contending on the same data. This makes it possible to compare how different transaction and locking strategies behave
 as contention increases.
 
-When Battery encounters a retryable transaction failure, such as a serialisation failure (SQLSTATE `40001`), the VU backs
+When Battery encounters a retryable transaction failure, such as a serialization failure (SQLSTATE `40001`), the VU backs
 off with jitter and restarts the scenario from the beginning rather than retrying only the failed statement. Captured
 state is rebuilt, and expressions are evaluated again, so a retry may select different accounts or generate different
 values. This models a fresh execution of the workflow rather than a byte-for-byte replay of the original SQL statements.

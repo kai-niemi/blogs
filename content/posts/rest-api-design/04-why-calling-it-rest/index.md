@@ -74,8 +74,8 @@ new contract.
 Versioning postpones the breaking change, but it doesn't remove the dependency that made the change breaking in the
 first place.
 
-The cost of maintaining compatibility can increase disproportionately as versions, consumers, and supported behaviours
-accumulate. An organization can end up maintaining historical behaviour long after the server has moved on.
+The cost of maintaining compatibility can increase disproportionately as versions, consumers, and supported behaviors
+accumulate. An organization can end up maintaining historical behavior long after the server has moved on.
 
 And because these obligations accumulate gradually, their cost may be difficult to attribute to the original
 architectural decisions.
@@ -209,7 +209,7 @@ A resource representation isn't merely a data carrier.
 It can also communicate the interactions currently available to the client, using links and forms to advertise
 possible state transitions.
 
-Consider an order that can be cancelled.
+Consider an order that can be canceled.
 
 A conventional client may know the cancellation endpoint in advance and independently determine when to invoke it.
 
@@ -228,7 +228,7 @@ determined by business rules and other server-side constraints.
 When clients must independently reconstruct that path, server-controlled rules leak into the client tier.
 
 Hypermedia doesn't eliminate the client's responsibility to understand domain semantics. A client still needs to know
-what cancelling an order means and whether that action serves its purpose.
+what canceling an order means and whether that action serves its purpose.
 
 A hypermedia client isn't expected to start without any prior knowledge. It needs to understand the media types it
 processes, the semantics of link relations, and the domain interactions relevant to its purpose. That knowledge is

@@ -46,7 +46,7 @@ because the customer's balance has changed in the meantime.
 
 We could fix this particular case by checking whether the wager has already been booked before checking the available
 funds. But what if the original wager was rejected and the customer has since deposited more money into their account?
-There is no financial transaction to recognise as a duplicate.
+There is no financial transaction to recognize as a duplicate.
 
 ![Reconstructing participant decisions from the ledger](participant-decision.svg)
 
@@ -223,7 +223,7 @@ Rejected steps cannot be treated the same way. The absence of a financial transa
 rejected wager from one that has never been processed. Compensated steps are also retained, including those for which no
 financial transaction was ever booked.
 
-The eight-day TTL is therefore not a limit on how long the wallet can recognise a duplicate placement request.
+The eight-day TTL is therefore not a limit on how long the wallet can recognize a duplicate placement request.
 It determines how long we retain a record whose outcome can be reconstructed from other durable business data.
 
 The customer service does not have the same luxury.
@@ -370,7 +370,7 @@ spending periods have expired.
 
 What happens if the customer service successfully increments the amount spent but the transaction fails when writing the
 outbox reply? The integration test `SpendingBudgetTest.retriedAttemptAfterA40001TakesCreditsOnce()` injects a
-serialisation failure at the outbox write, after the credits have been acquired.
+serialization failure at the outbox write, after the credits have been acquired.
 
 ```java
 throw new TransientDataAccessResourceException("forced",
@@ -383,7 +383,7 @@ but the amount spent is USD 600 rather than USD 1,200. The first attempt's parti
 credit acquisition are rolled back together.
 
 This is considerably easier to reason about than updating an in-memory spending counter and trying to restore it
-through transaction synchronisation callbacks whenever the database transaction fails.
+through transaction synchronization callbacks whenever the database transaction fails.
 
 ## When compensation is not an option
 

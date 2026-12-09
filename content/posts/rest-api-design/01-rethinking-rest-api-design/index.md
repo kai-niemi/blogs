@@ -241,7 +241,7 @@ identifies its line-item collection. The `os:cancel` and `os:pay` relations iden
 for the order.
 
 In this API, the server advertises these relations according to the order's current state. This is an application-level
-convention, not behaviour enforced automatically by HAL.
+convention, not behavior enforced automatically by HAL.
 
 ### State-dependent affordances
 
@@ -279,7 +279,7 @@ There is a distinction between the `os:cancel` link relation and the `"cancel"` 
 automatically associate the two identifiers. A client needs an API-specific convention to determine which template
 corresponds to the advertised interaction.
 
-Once the order is cancelled, the server no longer advertises the cancellation affordance. The same principle applies 
+Once the order is canceled, the server no longer advertises the cancellation affordance. The same principle applies 
 to other state-dependent operations. Their availability is determined by the server and communicated through the 
 resource representation.
 

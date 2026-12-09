@@ -27,13 +27,13 @@ This time, we'll focus on how to structure write operations to reduce contention
 trips, and preserve application invariants.
 
 A common approach when working with JPA is to load an entity, modify its state, and let the persistence provider
-synchronise the changes with the database. This is convenient and often appropriate, but it isn't always the most
+synchronize the changes with the database. This is convenient and often appropriate, but it isn't always the most
 efficient way to express an operation.
 
 In some cases, we can achieve better concurrency and performance by expressing the modification directly in SQL.
 
 The examples use PostgreSQL, Spring Data JPA, and Spring JDBC. Most principles apply to relational databases in general,
-although their concurrency behaviour may differ.
+although their concurrency behavior may differ.
 
 # 1. Avoiding Read-Modify-Write
 
@@ -304,7 +304,7 @@ concurrency control and the conditional update predicate.
 Bulk updates also leave already managed entities potentially stale. Mixing them with ordinary JPA entity updates in the
 same persistence context therefore requires care.
 
-For operations that depend on exact SQL behaviour, JDBC is often the simpler choice.
+For operations that depend on exact SQL behavior, JDBC is often the simpler choice.
 
 ## 1.4 Keep related writes atomic
 
@@ -353,7 +353,7 @@ public class TransferService {
 ```
 
 Concurrent transfers involving the same accounts can deadlock when they acquire row locks in different orders.
-Production implementations should consider consistent lock ordering and retry handling for deadlocks and serialisation
+Production implementations should consider consistent lock ordering and retry handling for deadlocks and serialization
 failures.
 
 The example assumes the accounts exist and the transfer is otherwise valid. Production code would also need to address
@@ -411,10 +411,10 @@ List<Account> findForUpdate(@Param("ids") Collection<UUID> ids);
 The query must execute within an active transaction for the locks to remain held throughout the operation.
 
 Acquiring locks in a consistent order can reduce deadlock risk when transactions modify overlapping sets of rows. The
-actual locking behaviour depends on the database and execution plan.
+actual locking behavior depends on the database and execution plan.
 
 Pessimistic locking does not eliminate contention or guarantee that transactions will never fail. Deadlocks, lock
-timeouts, and serialisation failures remain possible.
+timeouts, and serialization failures remain possible.
 
 ## 2.2 Optimistic locking
 
@@ -555,7 +555,7 @@ An upsert makes the insert-or-update decision atomic, but it does not necessaril
 idempotent. That depends on the operation's semantics, the uniqueness constraints used to identify duplicates, and
 whether other side effects are protected against repetition.
 
-Likewise, an upsert does not eliminate all concurrency-related failures. Deadlocks and serialisation failures may still
+Likewise, an upsert does not eliminate all concurrency-related failures. Deadlocks and serialization failures may still
 occur.
 
 The benefit is that the database can resolve the existence condition atomically rather than requiring the application to
@@ -607,7 +607,7 @@ requirements, and the database's isolation guarantees.
 | `SELECT FOR UPDATE`         | Business logic requiring current row state   | Locks can increase waiting and deadlock risk    |
 | JPA optimistic locking      | Detecting stale entity state                 | Conflicts require application handling          |
 | `INSERT ... ON CONFLICT`    | Insert-or-update operations                  | Requires an appropriate unique constraint       |
-| Ordinary JPA entity updates | Domain operations involving managed entities | Understand generated SQL and isolation behaviour |
+| Ordinary JPA entity updates | Domain operations involving managed entities | Understand generated SQL and isolation behavior |
 
 A few general principles are worth keeping in mind:
 
