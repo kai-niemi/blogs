@@ -185,7 +185,7 @@ provider may defer inserts, updates, and deletes until flush or transaction comm
 may also be evaluated.
 
 Explicitly flushing the persistence context can expose some failures earlier, but it does not guarantee that the
-transaction will commit successfully. Deadlocks, serialization failures, connection loss, and other commit-time failures
+transaction will commit successfully. Deadlocks, serialisation failures, connection loss, and other commit-time failures
 may still occur.
 
 The important requirement is that the database transaction commits successfully before the broker acknowledges the

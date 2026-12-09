@@ -47,7 +47,7 @@ An entity can exist in several states:
 - **Detached:** An entity that was previously managed but is no longer associated with a persistence context.
 - **Removed:** An entity scheduled for deletion.
 
-The persistence context maintains the identity of managed entities and coordinates their synchronization with the
+The persistence context maintains the identity of managed entities and coordinates their synchronisation with the
 database.
 
 ## 1.1 The first-level cache

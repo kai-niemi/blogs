@@ -321,7 +321,7 @@ Serializable isolation ensures that concurrent transactions produce results equi
 This guarantee depends on every relevant state modification advancing the corresponding resource version. Versions must
 not be reused or reset in ways that could make an earlier token valid again.
 
-Contention may cause serialization failures that require retrying the transaction. The precondition must
+Contention may cause serialisation failures that require retrying the transaction. The precondition must
 be re-evaluated on each attempt using the original client-supplied token, ensuring that a retry cannot silently proceed
 against resource state that has since changed.
 
@@ -739,7 +739,7 @@ The implementation supports both `READ COMMITTED` and `SERIALIZABLE` transaction
 competing requests are coordinated through PostgreSQL's unique constraint and atomic `INSERT ... ON CONFLICT` operation.
 A waiting request can observe the committed idempotency record and retrieve the existing order.
 
-Under `SERIALIZABLE`, a competing request may instead encounter a serialization failure (`SQLSTATE 40001`). The
+Under `SERIALIZABLE`, a competing request may instead encounter a serialisation failure (`SQLSTATE 40001`). The
 application retries the entire transaction, allowing the retry to observe the committed record and return the existing
 order without executing the business operation again.
 

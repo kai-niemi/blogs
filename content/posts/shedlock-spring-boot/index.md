@@ -273,7 +273,7 @@ one that is unnecessarily long delays recovery after a crashed instance.
 
 ShedLock relies on atomic conditional updates to coordinate lock acquisition and does not require `serializable`
 transaction isolation. PostgreSQL's default `READ COMMITTED` isolation is sufficient. Higher isolation levels provide no
-additional benefit for lock acquisition and may introduce serialization errors under contention.
+additional benefit for lock acquisition and may introduce serialisation errors under contention.
 
 The database's replication guarantees also matter. With [asynchronous replication](/multi-active-systems-and-multi-region-architectures/), 
 an acknowledged lock acquisition may be lost during failover, allowing another instance to acquire the same lock while the original task is still running.
@@ -300,7 +300,7 @@ Typical examples include:
 
 - Periodic cleanup and data housekeeping.
 - Cache refreshes.
-- Scheduled imports and synchronization.
+- Scheduled imports and synchronisation.
 - Maintenance operations.
 - Batch jobs that tolerate occasional duplicate execution.
 

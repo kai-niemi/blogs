@@ -420,7 +420,7 @@ of their limitations, see [A Critique of ANSI SQL Isolation Levels](https://blog
 a review of the influential 1995 paper by Berenson et al.
 
 `SERIALIZABLE` is intended to provide the strongest isolation guarantee, but its implementation and guarantees vary
-between databases. In PostgreSQL, concurrent transactions may encounter serialization failures and require retries.
+between databases. In PostgreSQL, concurrent transactions may encounter serialisation failures and require retries.
 These failures are a consequence of enforcing serializability, not a violation of it.
 
 Spring exposes isolation settings through `@Transactional`:
@@ -580,14 +580,14 @@ enforcement provide stronger guarantees than application annotations alone.
 
 Transactions can fail for reasons unrelated to application validation.
 
-Common examples include serialization conflicts, deadlocks, constraint violations, timeouts, and lost database
+Common examples include serialisation conflicts, deadlocks, constraint violations, timeouts, and lost database
 connections.
 
 Correct failure handling requires distinguishing errors that can be retried from errors whose outcome is uncertain.
 
 ### Serialization Failures and Deadlocks
 
-PostgreSQL reports serialization failures using SQLSTATE `40001`.
+PostgreSQL reports serialisation failures using SQLSTATE `40001`.
 
 These can occur under `SERIALIZABLE` isolation when concurrent transactions cannot be committed in a serializable order.
 PostgreSQL can also report `40001` under `REPEATABLE READ`, including for concurrent update conflicts.
@@ -622,7 +622,7 @@ sequenceDiagram
 
 PostgreSQL detects the deadlock and aborts one transaction.
 
-Both serialization failures and deadlocks may be transient. Retrying the complete transaction can succeed once the
+Both serialisation failures and deadlocks may be transient. Retrying the complete transaction can succeed once the
 conflicting activity has completed.
 
 The important requirement is that **the retry must start a new transaction**.
@@ -691,7 +691,7 @@ Spring Retry can be used to retry transient transaction failures.
 A critical detail is the ordering of retry and transaction interceptors.
 
 The retry interceptor must execute outside the transaction interceptor so that every attempt receives a fresh
-transaction. The retry scope must include the commit, since a serialization failure can be reported when committing.
+transaction. The retry scope must include the commit, since a serialisation failure can be reported when committing.
 
 ```mermaid
 sequenceDiagram
@@ -763,7 +763,7 @@ public class TransferService {
 
 Each retry invokes the transactional service through its Spring proxy. With `REQUIRES_NEW` propagation, every attempt
 starts an independent transaction. In this example the retrying service is non-transactional; invoking it from an
-existing transaction would violate the transaction ownership convention described earlier. For serialization failures
+existing transaction would violate the transaction ownership convention described earlier. For serialisation failures
 and deadlocks, the failed transaction is rolled back before the retry interceptor initiates another attempt.
 
 Actual exception types depend on the persistence framework, transaction manager, and exception translation. Retry

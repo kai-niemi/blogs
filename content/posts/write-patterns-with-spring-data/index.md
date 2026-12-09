@@ -353,7 +353,7 @@ public class TransferService {
 ```
 
 Concurrent transfers involving the same accounts can deadlock when they acquire row locks in different orders.
-Production implementations should consider consistent lock ordering and retry handling for deadlocks and serialization
+Production implementations should consider consistent lock ordering and retry handling for deadlocks and serialisation
 failures.
 
 The example assumes the accounts exist and the transfer is otherwise valid. Production code would also need to address
@@ -414,7 +414,7 @@ Acquiring locks in a consistent order can reduce deadlock risk when transactions
 actual locking behaviour depends on the database and execution plan.
 
 Pessimistic locking does not eliminate contention or guarantee that transactions will never fail. Deadlocks, lock
-timeouts, and serialization failures remain possible.
+timeouts, and serialisation failures remain possible.
 
 ## 2.2 Optimistic locking
 
@@ -555,7 +555,7 @@ An upsert makes the insert-or-update decision atomic, but it does not necessaril
 idempotent. That depends on the operation's semantics, the uniqueness constraints used to identify duplicates, and
 whether other side effects are protected against repetition.
 
-Likewise, an upsert does not eliminate all concurrency-related failures. Deadlocks and serialization failures may still
+Likewise, an upsert does not eliminate all concurrency-related failures. Deadlocks and serialisation failures may still
 occur.
 
 The benefit is that the database can resolve the existence condition atomically rather than requiring the application to
