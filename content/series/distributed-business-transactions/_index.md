@@ -31,4 +31,4 @@ The implementation covers three customer journeys:
   confirmations without booking a payout twice.
 
 The same implementation is used throughout the series and is available on
-[GitHub](https://github.com/kai-niemi/betting-system/tree/v1.0.0).
+[GitHub](https://github.com/kai-niemi/betting-system/tree/main).

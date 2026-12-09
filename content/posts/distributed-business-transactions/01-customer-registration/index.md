@@ -5,6 +5,7 @@ description: >-
   Implementing distributed business transactions using sagas, transactional outboxes,
   change data capture and durable compensation with CockroachDB, Kafka Streams and Spring Boot.
 date: 2026-12-08
+lastmod: 2026-12-09
 draft: false
 series:
   - "Distributed Business Transactions"
@@ -44,7 +45,7 @@ I'm interested in understanding which parts of the complexity are inherent in di
 which parts are a consequence of how we choose to coordinate them. In some cases, we may be able to avoid much of that
 complexity by reconsidering the business process itself.
 
-The source code used in this series is available on [GitHub](https://github.com/kai-niemi/betting-system/tree/v1.0.0).
+The source code used in this series is available on [GitHub](https://github.com/kai-niemi/betting-system/tree/main).
 
 The betting domain is deliberately simplified to focus on three customer journeys:
 
@@ -760,7 +761,7 @@ and installation instructions.
 Clone and build the project:
 
 ```bash
-git clone --branch v1.0.0 https://github.com/kai-niemi/betting-system.git
+git clone https://github.com/kai-niemi/betting-system.git
 cd betting-system
 
 ./mvnw clean install
@@ -843,7 +844,7 @@ The script includes the record key, timestamp, partition and offset in its outpu
 participant reply topics. Then compare the record keys of the initial request and the subsequent decision in the
 `registration` topic.
 
-[DEMO.md](https://github.com/kai-niemi/betting-system/blob/v1.0.0/DEMO.md) covers the same journeys using cURL and jq.
+[DEMO.md](https://github.com/kai-niemi/betting-system/blob/main/DEMO.md) covers the same journeys using cURL and jq.
 
 ### Running the tests
 
