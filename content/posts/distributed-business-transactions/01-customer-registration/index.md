@@ -5,7 +5,6 @@ description: >-
   Implementing distributed business transactions using sagas, transactional outboxes,
   change data capture and durable compensation with CockroachDB, Kafka Streams and Spring Boot.
 date: 2026-12-08
-lastmod: 2026-12-09
 draft: false
 series:
   - "Distributed Business Transactions"
@@ -653,7 +652,7 @@ sequenceDiagram
 
 If the forward operation wins the race, it grants the bonus and records its outcome. The compensation must then reverse
 the bonus, with the reversal and the transition to `COMPENSATED` committing in the same local transaction. Both
-operations synchronize through the same participant key.
+operations synchronise through the same participant key.
 
 Before considering participant record expiration, the possible transitions are:
 
@@ -680,13 +679,10 @@ happening in the first place.
 
 ## At-least-once delivery
 
-The implementation assumes at-least-once message delivery. 
-
-Kafka's [exactly-once processing semantics](https://kafka.apache.org/documentation/#semantics) 
-do not extend to independently committed database transactions.
-
-Requests, participant replies and joined replies may all be delivered
-more than once. What matters is how many times the intended business effect takes place.
+The implementation assumes at-least-once message delivery. Kafka's
+[exactly-once processing semantics](https://kafka.apache.org/documentation/#semantics) do not extend to
+independently committed database transactions. Requests, participant replies and joined replies may all be
+delivered more than once. What matters is how many times the intended business effect takes place.
 
 There are different identities involved in suppressing the effects of these duplicates:
 
@@ -706,8 +702,9 @@ The coordinator uses persisted saga state to prevent repeated or contradictory d
 interchangeable: HTTP idempotency records expire after 24 hours by default, whereas saga-level duplicate suppression has
 no equivalent time horizon in the current implementation.
 
-The wallet retains rejected and compensated participant records indefinitely. Approved participant records can expire
-because the corresponding financial transaction remains in the ledger and can be used to reconstruct the approval.
+For registration and placement, the wallet retains rejected and compensated participant records indefinitely.
+Approved participant records can expire because the corresponding financial transaction remains in the ledger
+and can be used to reconstruct the approval.
 
 Retaining rejected and compensated participant records indefinitely also means that the table can grow without bound.
 Removing those records safely would require establishing a point beyond which the corresponding instructions can no
@@ -862,8 +859,6 @@ The integration suite can be executed using:
 ```bash
 ./mvnw clean -Pit verify
 ```
-
-All 248 unit tests and 119 integration tests passed, as did the smoke test, when verifying the v1.0.0 release.
 
 ## Exactly-once effects
 
