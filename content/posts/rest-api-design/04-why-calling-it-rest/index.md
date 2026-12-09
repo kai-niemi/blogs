@@ -74,8 +74,8 @@ new contract.
 Versioning postpones the breaking change, but it doesn't remove the dependency that made the change breaking in the
 first place.
 
-The cost of maintaining compatibility can increase disproportionately as versions, consumers, and supported behaviors
-accumulate. An organization can end up maintaining historical behavior long after the server has moved on.
+The cost of maintaining compatibility can increase disproportionately as versions, consumers, and supported behaviours
+accumulate. An organization can end up maintaining historical behaviour long after the server has moved on.
 
 And because these obligations accumulate gradually, their cost may be difficult to attribute to the original
 architectural decisions.

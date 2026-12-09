@@ -151,7 +151,7 @@ This approach has several limitations:
   they are lost if it is promoted.
 - **Recovery time:** Promoting replicas and redirecting traffic takes time.
 - **Operational complexity:** Failover procedures must account for incomplete replication, network partitions, and the
-  risk of split-brain behavior.
+  risk of split-brain behaviour.
 - **Testing difficulties:** Disaster recovery procedures may be exercised infrequently, allowing configuration drift and
   hidden dependencies to accumulate.
 

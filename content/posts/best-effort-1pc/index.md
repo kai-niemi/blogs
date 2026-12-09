@@ -125,7 +125,7 @@ The intended processing sequence is:
 5. The broker acknowledges the message.
 
 The example assumes that the JMS listener container is configured to acknowledge or commit message consumption only
-after successful processing. The exact behavior depends on the listener container, transaction manager, and
+after successful processing. The exact behaviour depends on the listener container, transaction manager, and
 acknowledgement configuration. The `@Transactional` annotation alone does not establish a distributed transaction
 between JMS and the database.
 

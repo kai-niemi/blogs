@@ -476,7 +476,7 @@ accidentally share the same namespace.
 
 When a request arrives, the server distinguishes four situations:
 
-| Situation                           | Server behavior                        |
+| Situation                           | Server behaviour                        |
 |-------------------------------------|----------------------------------------|
 | New key                             | Accept the operation for execution     |
 | Existing key, different request     | Reject conflicting key reuse           |
@@ -503,7 +503,7 @@ The server needs an atomic mechanism for claiming the key, typically backed by a
 equivalent concurrency control.
 
 The following pseudocode assumes that atomic key acquisition resolves concurrent claims by waiting for the competing
-transaction or returning an explicit in-progress outcome. The exact behavior depends on the persistence strategy.
+transaction or returning an explicit in-progress outcome. The exact behaviour depends on the persistence strategy.
 
 Conceptually:
 
@@ -544,7 +544,7 @@ FUNCTION submitTransfer(key, request):
 
 This is illustrative pseudocode rather than a complete database algorithm.
 
-The atomic claim must serialize concurrent requests using the same key. If another transaction currently holds the
+The atomic claim must serialise concurrent requests using the same key. If another transaction currently holds the
 claim, the server can wait for its outcome or return a documented in-progress response. If that transaction aborts, a
 subsequent attempt may acquire the key and execute the operation.
 
@@ -562,7 +562,7 @@ Alternatively, an implementation can rely on transactional key claiming and data
 persisting a separate in-progress record. Concurrent requests may block or conflict until the original transaction
 commits or aborts.
 
-The choice depends on the desired API behavior and persistence model.
+The choice depends on the desired API behaviour and persistence model.
 
 In either case, the server must distinguish between:
 
@@ -625,7 +625,7 @@ No additional transfer is executed.
 Unlike resource-state preconditions, idempotency keys allow the server to identify a previously completed operation and
 recover its outcome.
 
-An API could instead return `200 OK` with the existing result. Both behaviors are possible, but the response semantics
+An API could instead return `200 OK` with the existing result. Both behaviours are possible, but the response semantics
 should be documented and consistent.
 
 ### Implementation B: Referencing the Created Resource
@@ -783,7 +783,7 @@ The API should therefore define:
 - Whether completed responses are replayed.
 - Which operation outcomes are retained.
 
-The retention period should reflect realistic client retry behavior and the business consequences of duplicate
+The retention period should reflect realistic client retry behaviour and the business consequences of duplicate
 execution.
 
 For financial operations, an application may also require durable business-level uniqueness constraints independent of
@@ -836,7 +836,7 @@ Both stateless preconditions and idempotency keys can help prevent unintended du
 | Property                 | Stored response               | Resource reference         |
 |--------------------------|-------------------------------|----------------------------|
 | Stored result            | Original HTTP response        | Created resource ID        |
-| Retry behavior           | Replay recorded response      | Retrieve existing resource |
+| Retry behaviour           | Replay recorded response      | Retrieve existing resource |
 | Response consistency     | Original response             | Potentially current state  |
 | Storage overhead         | Depends on response size      | Typically smaller          |
 | Resource deletion        | Response can remain available | Requires explicit handling |

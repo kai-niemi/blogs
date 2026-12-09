@@ -241,7 +241,7 @@ identifies its line-item collection. The `os:cancel` and `os:pay` relations iden
 for the order.
 
 In this API, the server advertises these relations according to the order's current state. This is an application-level
-convention, not behavior enforced automatically by HAL.
+convention, not behaviour enforced automatically by HAL.
 
 ### State-dependent affordances
 

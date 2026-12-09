@@ -282,7 +282,7 @@ prematurely.
 
 But what happens when `os:pay` is absent?
 The client may need to refresh the representation, follow another advertised interaction, report that payment is
-unavailable, or stop processing. Which behavior is appropriate depends on the application's goal and contract.
+unavailable, or stop processing. Which behaviour is appropriate depends on the application's goal and contract.
 
 Hypermedia communicates interaction availability. It does not automatically provide a waiting or recovery strategy.
 The distinction becomes important when workflows evolve. Changing the availability or ordering of known interactions can

@@ -27,13 +27,13 @@ This time, we'll focus on how to structure write operations to reduce contention
 trips, and preserve application invariants.
 
 A common approach when working with JPA is to load an entity, modify its state, and let the persistence provider
-synchronize the changes with the database. This is convenient and often appropriate, but it isn't always the most
+synchronise the changes with the database. This is convenient and often appropriate, but it isn't always the most
 efficient way to express an operation.
 
 In some cases, we can achieve better concurrency and performance by expressing the modification directly in SQL.
 
 The examples use PostgreSQL, Spring Data JPA, and Spring JDBC. Most principles apply to relational databases in general,
-although their concurrency behavior may differ.
+although their concurrency behaviour may differ.
 
 # 1. Avoiding Read-Modify-Write
 
@@ -304,7 +304,7 @@ concurrency control and the conditional update predicate.
 Bulk updates also leave already managed entities potentially stale. Mixing them with ordinary JPA entity updates in the
 same persistence context therefore requires care.
 
-For operations that depend on exact SQL behavior, JDBC is often the simpler choice.
+For operations that depend on exact SQL behaviour, JDBC is often the simpler choice.
 
 ## 1.4 Keep related writes atomic
 
@@ -411,7 +411,7 @@ List<Account> findForUpdate(@Param("ids") Collection<UUID> ids);
 The query must execute within an active transaction for the locks to remain held throughout the operation.
 
 Acquiring locks in a consistent order can reduce deadlock risk when transactions modify overlapping sets of rows. The
-actual locking behavior depends on the database and execution plan.
+actual locking behaviour depends on the database and execution plan.
 
 Pessimistic locking does not eliminate contention or guarantee that transactions will never fail. Deadlocks, lock
 timeouts, and serialization failures remain possible.
@@ -607,7 +607,7 @@ requirements, and the database's isolation guarantees.
 | `SELECT FOR UPDATE`         | Business logic requiring current row state   | Locks can increase waiting and deadlock risk    |
 | JPA optimistic locking      | Detecting stale entity state                 | Conflicts require application handling          |
 | `INSERT ... ON CONFLICT`    | Insert-or-update operations                  | Requires an appropriate unique constraint       |
-| Ordinary JPA entity updates | Domain operations involving managed entities | Understand generated SQL and isolation behavior |
+| Ordinary JPA entity updates | Domain operations involving managed entities | Understand generated SQL and isolation behaviour |
 
 A few general principles are worth keeping in mind:
 

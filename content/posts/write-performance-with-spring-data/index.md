@@ -244,7 +244,7 @@ which columns are updated and whether optimistic locking is used.
 For versioned entities, Hibernate normally includes the version in the `UPDATE` predicate and increments it. Batched
 execution must still detect optimistic-lock failures, which requires reliable update counts from the JDBC driver. If the
 driver reports `SUCCESS_NO_INFO` instead of individual update counts, Hibernate cannot reliably determine whether each
-versioned update affected the expected row. This behavior should be tested with the PostgreSQL driver and the
+versioned update affected the expected row. This behaviour should be tested with the PostgreSQL driver and the
 application's mappings.
 
 If every matching row needs the same change, a bulk JPQL or SQL update may be simpler and more efficient than loading
@@ -322,7 +322,7 @@ With an appropriate optimizer, Hibernate can reduce the frequency of sequence ac
 
 For example, with an allocation size of 50 and a compatible pooled optimizer, Hibernate can reserve identifiers for
 approximately 50 entities with one sequence access, instead of fetching a sequence value for each entity. The exact
-allocation behavior depends on the optimizer.
+allocation behaviour depends on the optimizer.
 
 The sequence definition and Hibernate allocation settings must be compatible. In particular, an existing PostgreSQL
 sequence may need an increment that matches the allocation size used by the selected optimizer. Hibernate can validate
@@ -362,7 +362,7 @@ event.setId(UUID.randomUUID());
 entityManager.persist(event);
 ```
 
-The tradeoffs differ from sequence-based identifiers. Random UUIDs can affect index locality and storage behavior,
+The tradeoffs differ from sequence-based identifiers. Random UUIDs can affect index locality and storage behaviour,
 particularly when used as primary keys in large PostgreSQL
 tables.
 
@@ -416,10 +416,10 @@ public void importEvents(List<Event> events) {
 }
 ```
 
-`flush()` synchronizes pending changes with the database, while `clear()` detaches all entities from the persistence
+`flush()` synchronises pending changes with the database, while `clear()` detaches all entities from the persistence
 context. Together, these operations prevent the persistence context from retaining every imported entity throughout the
 transaction. The final incomplete batch is flushed when the transaction commits, assuming the normal Hibernate flush
-behavior remains enabled.
+behaviour remains enabled.
 
 There are two important distinctions. First, flushing does not commit the transaction. All inserts still belong to the
 surrounding transaction and can be rolled back together. Second, clearing the persistence context detaches every managed
@@ -451,7 +451,7 @@ Increasing throughput should not come at the expense of required consistency pro
 
 For 10,000 rows, consider three different execution models:
 
-| Execution model                         | Transaction boundary        | Failure behavior                                       |
+| Execution model                         | Transaction boundary        | Failure behaviour                                       |
 |-----------------------------------------|-----------------------------|--------------------------------------------------------|
 | One transaction, JDBC batches of 50     | All 10,000 rows             | The transaction can roll back all rows                 |
 | 100 transactions of 100 rows            | One chunk at a time         | Earlier committed chunks remain if a later chunk fails |
@@ -520,7 +520,7 @@ The returned integer indicates the number of affected entities reported by the b
 
 Bulk JPQL updates and deletes have different semantics from ordinary entity operations.
 They execute directly against the database rather than modifying each managed entity.
-Consequently, they bypass normal entity dirty checking and do not synchronize already-managed entity instances with the
+Consequently, they bypass normal entity dirty checking and do not synchronise already-managed entity instances with the
 updated database state.
 
 Consider:
@@ -651,7 +651,7 @@ A multi-row insert is one SQL statement containing multiple rows.
 JDBC batching groups multiple executions of a parameterized statement.
 Both approaches can reduce overhead, but they operate at different levels.
 
-Multi-row inserts can be particularly effective when the application does not require JPA entity lifecycle behavior.
+Multi-row inserts can be particularly effective when the application does not require JPA entity lifecycle behaviour.
 However, very large statements have their own costs, including parameter handling, memory consumption, and statement
 construction.
 
@@ -682,7 +682,7 @@ jdbc:postgresql://localhost:5432/app?reWriteBatchedInserts=true
 
 When applicable, the driver can rewrite compatible batched inserts into multi-row insert statements.
 This can reduce protocol and execution overhead beyond ordinary JDBC batching.
-However, rewriting depends on the SQL statement and driver behavior.
+However, rewriting depends on the SQL statement and driver behaviour.
 
 It should not be assumed that every batched insert will be rewritten.
 The generated database workload should be measured with the setting enabled and disabled.
@@ -717,7 +717,7 @@ The application also gains direct control over the SQL being executed.
 The tradeoff is that it no longer benefits from JPA entity lifecycle management for these operations.
 
 For straightforward bulk inserts, this may be desirable.
-For operations involving complex entity relationships, cascades, or domain behavior, JPA may still provide a more
+For operations involving complex entity relationships, cascades, or domain behaviour, JPA may still provide a more
 convenient programming model.
 
 ## 6.4 PostgreSQL COPY
@@ -773,7 +773,7 @@ A useful benchmark should also consider:
 - CPU utilization.
 - Database I/O and WAL generation.
 - Lock contention.
-- Error and retry behavior.
+- Error and retry behaviour.
 
 It is also important to distinguish the time required to queue entity operations from the time required to flush and
 commit them. Measuring only the execution time of a `persist()` loop can produce misleading results because Hibernate 

@@ -45,8 +45,10 @@
 {{- $pages = where $pages "Params.hiddenInHomeList" "!=" "true"  }}
 {{- end }}
 
-{{- if .IsHome }}
-{{- $pages = $pages.ByPublishDate.Reverse }}
+{{- if and (eq .Kind "term") (eq .Data.Plural "series") }}
+    {{- $pages = $pages.ByParam "series_order" }}
+{{- else }}
+    {{- $pages = $pages.ByPublishDate.Reverse }}
 {{- end }}
 
 {{- $paginator := .Paginate $pages }}

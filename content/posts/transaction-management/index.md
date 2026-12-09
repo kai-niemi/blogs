@@ -33,7 +33,7 @@ Spring Boot with Spring Data JPA or JDBC. The topics include transaction boundar
 and concurrency control, read-only transactions, and handling transaction failures.
 
 Each section addresses a separate concern, using PostgreSQL as the primary reference database. The examples examine how
-Spring's transaction abstractions interact with database behavior, particularly where transaction boundaries,
+Spring's transaction abstractions interact with database behaviour, particularly where transaction boundaries,
 concurrency, or failure handling are not immediately obvious.
 
 ## Transaction Boundaries and Scope
@@ -106,7 +106,7 @@ responsibilities and require architectural checks beyond propagation settings to
 Custom meta-annotations can make the convention visible in application code. For example, `@TransactionBoundary` can
 identify a transaction-owning application service and map to `REQUIRES_NEW`, while `@TransactionMandatory` can identify
 a participating service and map to `MANDATORY`. They convey intended responsibilities but do not change Spring's runtime
-propagation behavior.
+propagation behaviour.
 
 ```java
 @Inherited
@@ -157,7 +157,7 @@ public void updateBalance(...) {
 }
 ```
 
-Spring Data JPA repository methods may already have transactional behavior. Inherited CRUD methods in
+Spring Data JPA repository methods may already have transactional behaviour. Inherited CRUD methods in
 `SimpleJpaRepository` are transactional, with read operations typically marked read-only. Spring Data JDBC has its own
 repository transaction configuration. Repository defaults therefore need attention if only designated application
 services should be allowed to create transactions.
@@ -366,7 +366,7 @@ may also be deferred until the persistence context is flushed.
 
 Consequently, the beginning of a Spring transaction does not necessarily correspond to an immediate SQL `BEGIN` statement.
 
-The exact behavior depends on the persistence provider, transaction manager, connection handling mode, and connection
+The exact behaviour depends on the persistence provider, transaction manager, connection handling mode, and connection
 pool configuration.
 
 When using Hibernate with a connection pool configured to disable auto-commit, the following settings may be relevant:
@@ -389,7 +389,7 @@ compatible connection handling, this can allow Hibernate to defer physical conne
 mechanism as wrapping a data source in `LazyConnectionDataSourceProxy`.
 
 **These settings must agree.** Setting `provider_disables_autocommit` to `true` without actually disabling auto-commit
-can cause incorrect transaction behavior.
+can cause incorrect transaction behaviour.
 
 This is a configuration choice rather than a universal optimization. It should be evaluated against the application's
 connection handling and transaction requirements.
@@ -402,7 +402,7 @@ Isolation determines how concurrent transactions interact and which intermediate
 
 The SQL standard defines four isolation levels:
 
-| Isolation level | General behavior |
+| Isolation level | General behaviour |
 |---|---|
 | Read Uncommitted | Permits the weakest isolation |
 | Read Committed | Prevents dirty reads |
@@ -571,7 +571,7 @@ Operations that attempt prohibited modifications fail.
 Spring's `DataSourceTransactionManager` can be configured to enforce read-only transactions at the database level, where
 supported, through `setEnforceReadOnly(true)`.
 
-This behavior should not be assumed for JPA transaction managers.
+This behaviour should not be assumed for JPA transaction managers.
 
 For applications requiring strict protection against writes, database privileges and explicit database-level read-only
 enforcement provide stronger guarantees than application annotations alone.
@@ -776,7 +776,7 @@ to retry at approximately the same time. This may lead to repeated conflicts, pa
 concurrency.
 
 Adding jitter introduces randomness into retry delays, spreading competing transactions over time and reducing
-synchronized retry attempts. Spring Retry supports randomized exponential backoff through `@Backoff(random = true)`.
+synchronised retry attempts. Spring Retry supports randomized exponential backoff through `@Backoff(random = true)`.
 
 Retries should remain bounded, with a maximum delay and a limited number of attempts. Jitter reduces the probability of
 repeated contention but does not eliminate the underlying conflicts.
