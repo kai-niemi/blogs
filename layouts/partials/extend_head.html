@@ -101,3 +101,13 @@
   render();
 </script>
 {{- end }}
+
+{{- /*
+  Seasonal snowfall on the cover image, enabled per page with front matter "snowfall: true".
+  Rendered here rather than in extend_footer, which PaperMod caches across pages.
+  The season (November–March) and prefers-reduced-motion are checked client-side in
+  static/js/snowfall.js; defer runs it after the document, including the cover, is parsed.
+*/ -}}
+{{- if .Params.snowfall }}
+<script src="{{ "js/snowfall.js" | relURL }}" defer></script>
+{{- end }}
