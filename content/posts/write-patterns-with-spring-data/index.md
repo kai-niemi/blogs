@@ -40,7 +40,7 @@ although their concurrency behavior may differ.
 A common persistence pattern is to read data from the database, modify it in application memory, and write the changes
 back.
 
-For example:
+For example, with JPA:
 
 ```java
 Account account = accountRepository.findById(accountId)
@@ -49,8 +49,8 @@ Account account = accountRepository.findById(accountId)
 account.setBalance(account.getBalance().add(amount));
 ```
 
-With JPA, the persistence provider tracks changes to managed entities and eventually issues an `UPDATE`, typically when
-the persistence context is flushed.
+The persistence provider tracks changes to managed entities and eventually issues an `UPDATE`, typically when the
+persistence context is flushed.
 
 Without optimistic locking, the resulting SQL conceptually looks like this:
 
@@ -72,7 +72,7 @@ introduces a dependency between the value previously read and the value subseque
 Consider an account with an initial balance of 100. Two concurrent transactions attempt to withdraw 30 and 50,
 respectively.
 
-The following example illustrates how concurrent read-modify-write operations can lead to a lost update.
+Here is how the two withdrawals can interleave under PostgreSQL's `READ COMMITTED` isolation:
 
 ```mermaid
 sequenceDiagram
@@ -100,21 +100,19 @@ participant T2 as Transaction 2
     Note over DB: Final balance = 50 (lost update)
 ```
 
-The expected balance is 20, but the second transaction overwrites the first transaction's modification. This is a **lost
-update**.
+The expected balance is 20, but the second transaction overwrites the first transaction's modification. This is a
+**lost update**.
 
 Whether this sequence can commit depends on the database's isolation level and concurrency-control implementation.
-
-For example, PostgreSQL's default `READ COMMITTED` isolation does not automatically prevent this form of lost update
-when the application writes a previously calculated value without additional concurrency control. Under PostgreSQL's
+PostgreSQL's default `READ COMMITTED` isolation does not automatically prevent this form of lost update when the
+application writes a previously calculated value without additional concurrency control. Under PostgreSQL's
 `REPEATABLE READ` or `SERIALIZABLE` isolation, a conflicting concurrent update can instead cause a transaction to abort.
 
 JPA optimistic locking using `@Version` would also detect this conflict and prevent the second transaction from silently
 overwriting the first.
 
-The problem is not that reading an entity before updating it is inherently incorrect. The problem is that the
-application makes a decision using a value that may no longer represent the current database state when the modification
-takes place.
+Reading an entity before updating it is not inherently incorrect. The problem is making a decision using a value that
+may no longer represent the current database state when the modification takes place.
 
 ## 1.2 Use atomic updates
 
@@ -140,11 +138,9 @@ SET balance = balance + :amount
 WHERE id = :id;
 ```
 
-The database evaluates the expression as part of the `UPDATE` statement.
-
-In PostgreSQL, concurrent updates to the same row are coordinated through row locking. Under `READ COMMITTED`, a
-transaction waiting for another update can apply its expression to the updated row after the preceding transaction
-commits.
+The database evaluates the expression as part of the `UPDATE` statement. In PostgreSQL, concurrent updates to the same
+row are coordinated through row locking. Under `READ COMMITTED`, a transaction waiting for another update can apply its
+expression to the updated row after the preceding transaction commits.
 
 ```mermaid
 sequenceDiagram
@@ -170,7 +166,7 @@ participant T2 as Transaction 2
     Note over DB: Final balance = 20
 ```
 
-Both modifications can be preserved without an application-level read-modify-write sequence.
+Both withdrawals are reflected in the final balance without an application-level read-modify-write sequence.
 
 Atomic updates avoid lost updates caused by application-side calculations, but they do not eliminate transaction
 conflicts. Under serializable isolation, concurrent modifications may still require retries.
@@ -293,9 +289,9 @@ int adjustBalance(
 The example assumes the JPA provider supports arithmetic expressions for the mapped balance and version types. A native
 SQL query is another option.
 
-One important consideration is that JPQL bulk updates bypass the persistence context and do not automatically increment
-entity versions. If the entity uses optimistic locking through `@Version`, the update must account for version
-management explicitly. Otherwise, concurrent modifications may go undetected.
+JPQL bulk updates bypass the persistence context and do not automatically increment entity versions. If the entity uses
+optimistic locking through `@Version`, the update must account for version management explicitly. Otherwise, concurrent
+modifications may go undetected.
 
 Incrementing the version ensures that a previously loaded entity with an older version cannot silently overwrite the
 modification. However, the bulk update itself does not check an expected version. It instead relies on the database's
@@ -361,9 +357,8 @@ currency compatibility, account ownership, idempotency, and other business rules
 
 The participating repository operations must use the same transaction. They must not start independent transactions that
 commit separately. The transfer-recording operation should also require an existing transaction, for example through
-`MANDATORY` propagation.
-
-If any operation fails, the application should allow the exception to propagate so the transaction rolls back.
+`MANDATORY` propagation. If any operation fails, the application should allow the exception to propagate so the
+transaction rolls back.
 
 Conditional updates let the database evaluate business preconditions at the point of modification. They do not replace
 transaction management when several statements must succeed or fail together.
@@ -390,10 +385,8 @@ FOR UPDATE;
 ```
 
 `FOR UPDATE` acquires row-level locks that prevent other transactions from concurrently modifying the selected rows
-until the locks are released.
-
-Under `READ COMMITTED`, a concurrent transaction attempting to lock the same rows will generally wait until the
-preceding transaction finishes.
+until the locks are released. Under `READ COMMITTED`, a concurrent transaction attempting to lock the same rows will
+generally wait until the preceding transaction finishes.
 
 With Spring Data JPA:
 
@@ -449,9 +442,7 @@ WHERE id = :id
 ```
 
 If the `UPDATE` affects no rows because the version no longer matches, the JPA provider detects an optimistic locking
-conflict.
-
-This prevents one transaction from silently overwriting changes made after the entity was read.
+conflict. This prevents one transaction from silently overwriting changes made after the entity was read.
 
 Optimistic locking is useful when the application needs to detect stale entity state, including across separate
 transactions when the originally observed version is retained and checked during the subsequent modification.
@@ -463,8 +454,8 @@ For a more detailed discussion of transaction isolation and locking, see the pre
 
 # 3. Avoiding Check-Then-Insert
 
-Read-modify-write is not the only pattern that introduces unnecessary database round trips and concurrency problems.
-Another common example is checking whether a row exists before inserting it.
+Checking whether a row exists before inserting it introduces an unnecessary database round trip and a potential race
+condition.
 
 Consider a table containing account settings:
 
@@ -549,8 +540,6 @@ ON CONFLICT (account_id)
 DO NOTHING;
 ```
 
-This is useful when an existing row should be left unchanged.
-
 An upsert makes the insert-or-update decision atomic, but it does not necessarily make the entire business operation
 idempotent. That depends on the operation's semantics, the uniqueness constraints used to identify duplicates, and
 whether other side effects are protected against repetition.
@@ -621,13 +610,3 @@ A few general principles are worth keeping in mind:
   atomic business operation.
 - **Understand the isolation guarantees.** The same SQL pattern can behave differently under PostgreSQL's
   `READ COMMITTED`, PostgreSQL's `SERIALIZABLE`, or another database's concurrency-control implementation.
-
-# Conclusion
-
-JPA's entity-oriented programming model is convenient, but not every database modification needs to start by loading an
-entity. Atomic updates, conditional predicates, and upserts can eliminate unnecessary reads, reduce round trips, and
-make concurrency-sensitive operations easier to reason about.
-
-The key is to choose write patterns that preserve application invariants while minimizing unnecessary work and
-contention. Correct transaction boundaries remain essential, but the SQL executed within those boundaries matters just
-as much.
