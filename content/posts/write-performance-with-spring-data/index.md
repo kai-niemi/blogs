@@ -23,6 +23,21 @@ This article is the fourth in a series about data access with Spring Data.
 
 {{< series-nav >}}
 
+This time, we'll look at how to improve write throughput when an application needs to insert, update, or delete large
+numbers of records.
+
+Persisting a single entity with Spring Data JPA is straightforward. Persisting thousands of entities efficiently
+requires more care.
+
+The application may spend considerable time issuing JDBC statements, synchronizing the persistence context, generating
+identifiers, and waiting for database round trips. These costs can become significant even when individual SQL
+statements execute quickly.
+
+The goal is not simply to execute fewer statements. It is to reduce unnecessary overhead while preserving the
+transaction semantics and consistency guarantees required by the application.
+
+The examples use PostgreSQL, Spring Data JPA, and Hibernate 6.
+
 # 1. Understanding Write Throughput
 
 Consider an application that needs to insert 10,000 records using Spring Data JPA:
@@ -51,8 +66,7 @@ INSERT INTO event (id, type, payload) VALUES (?, ?, ?);
 Repeated thousands of times. Even when the database can execute each insert efficiently, the cumulative cost of JDBC
 calls, network communication, and statement execution can limit throughput.
 
-The examples in this article use PostgreSQL, Spring Data JPA, and Hibernate 6. There are several distinct sources of
-overhead:
+There are several distinct sources of overhead:
 
 - **Database round trips:** Communication between the application and PostgreSQL.
 - **Statement execution:** Parsing, planning, and executing SQL statements.
@@ -60,8 +74,7 @@ overhead:
 - **Identifier generation:** Obtaining identifiers for newly persisted entities.
 - **Transaction processing:** Maintaining indexes, constraints, and transactional state.
 
-Optimizing one of these costs does not necessarily eliminate the others. The transaction semantics and consistency
-guarantees required by the application still apply.
+Optimizing one of these costs does not necessarily eliminate the others.
 
 # 2. JDBC Batching
 
@@ -228,8 +241,8 @@ entities. Bulk updates have different persistence-context and optimistic-locking
 
 # 3. Identifier Generation and Batching
 
-The identifier generation strategy determines whether Hibernate can defer inserts until the persistence context is
-flushed.
+Identifier generation has a significant influence on insert performance. The generation strategy determines whether
+Hibernate can defer inserts until the persistence context is flushed.
 
 ## 3.1 Identity columns
 
@@ -290,10 +303,11 @@ the inserts until the persistence context is flushed. This makes JDBC insert bat
 
 However, obtaining one sequence value for every inserted entity can introduce additional database communication. The
 `allocationSize` setting allows Hibernate to allocate identifiers in groups using its configured sequence optimizer.
-With an appropriate optimizer, Hibernate can reduce the frequency of sequence access. For example, with an allocation
-size of 50 and a compatible pooled optimizer, Hibernate can reserve identifiers for approximately 50 entities with one
-sequence access, instead of fetching a sequence value for each entity. The exact allocation behavior depends on the
-optimizer.
+With an appropriate optimizer, Hibernate can reduce the frequency of sequence access.
+
+For example, with an allocation size of 50 and a compatible pooled optimizer, Hibernate can reserve identifiers for
+approximately 50 entities with one sequence access, instead of fetching a sequence value for each entity. The exact
+allocation behavior depends on the optimizer.
 
 The sequence definition and Hibernate allocation settings must be compatible. In particular, an existing PostgreSQL
 sequence may need an increment that matches the allocation size used by the selected optimizer. Hibernate can validate
@@ -339,6 +353,9 @@ particularly when used as primary keys in large PostgreSQL tables.
 Hibernate 6's default UUID generator typically produces random UUIDv4 values. Time-ordered identifiers such as UUIDv7
 can improve index insertion locality, although their suitability depends on the application's requirements and the UUID
 generator being used. `GenerationType.UUID` should not be assumed to produce UUIDv7.
+
+Identifier generation should therefore be considered part of the write-performance design rather than merely an
+entity-mapping detail.
 
 # 4. Managing the Persistence Context
 
@@ -405,8 +422,11 @@ Alternatively, it can divide the import into multiple transactions. These approa
 transaction provides all-or-nothing semantics but may hold database resources for longer. Multiple transactions reduce
 the amount of work associated with each commit but allow partial progress if a later transaction fails.
 
-Processing independent events may allow transaction boundaries between chunks. Transferring financial balances between
+The appropriate choice depends on whether the application requires the entire import to be atomic. For example,
+processing independent events may allow transaction boundaries between chunks. Transferring financial balances between
 accounts generally requires stronger atomicity guarantees.
+
+Increasing throughput should not come at the expense of required consistency properties.
 
 For 10,000 rows, consider three different execution models:
 
@@ -605,7 +625,7 @@ levels.
 
 Multi-row inserts can be particularly effective when the application does not require JPA entity lifecycle behavior.
 However, very large statements have their own costs, including parameter handling, memory consumption, and statement
-construction.
+construction. The appropriate number of rows per statement should be measured.
 
 ## 6.2 PostgreSQL JDBC batch rewriting
 
@@ -683,6 +703,9 @@ COPY also does not invoke JPA entity callbacks or manage inserted rows as entiti
 normal transactional guarantees. Constraints, indexes, and triggers still apply, and loading into ordinary logged tables
 generates WAL. The database work may remain substantial even when client-side insertion overhead is greatly reduced.
 
+It is particularly useful for bulk imports, data migrations, and ingestion pipelines where the application can process
+records without ORM lifecycle management.
+
 # 7. Measuring Write Performance
 
 Write optimizations should be evaluated using representative workloads. A larger JDBC batch size does not automatically
@@ -710,6 +733,12 @@ A useful benchmark should also consider:
 - Lock contention.
 - Error and retry behavior.
 
+Distinguish the time required to queue entity operations from the time required to flush and commit them. Measuring only
+the execution time of a `persist()` loop can produce misleading results because Hibernate may defer the actual SQL
+execution.
+
+Measure the full operation, including flushing, committing, and database-side work.
+
 ## 7.2 Comparing write strategies
 
 For a representative insert workload, useful comparisons include:
@@ -723,9 +752,11 @@ For a representative insert workload, useful comparisons include:
 | Native multi-row INSERT       | No                  | Not required            | Single SQL statement for multiple rows |
 | PostgreSQL COPY               | No                  | Not applicable          | Optimized for large imports            |
 
-For small batches, the convenience of JPA may outweigh any measurable overhead. For large imports, avoiding entity
-management entirely can provide substantial benefits.
+The relative performance of these approaches depends on the workload. For small batches, the convenience of JPA may
+outweigh any measurable overhead. For large imports, avoiding entity management entirely can provide substantial
+benefits.
 
-Distinguish the time required to queue entity operations from the time required to flush and commit them. Measuring only
-the execution time of a `persist()` loop can produce misleading results because Hibernate may defer the actual SQL
-execution.
+The goal is not to replace JPA with SQL everywhere. It is to understand where the abstraction adds value, where it
+introduces overhead, and when a more direct database operation is appropriate.
+
+Choose the simplest approach that meets the application's throughput and consistency requirements.
