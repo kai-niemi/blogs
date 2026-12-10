@@ -23,26 +23,9 @@ This article is the fourth in a series about data access with Spring Data.
 
 {{< series-nav >}}
 
-This time, we'll look at how to improve write throughput when an application needs to insert, update, or delete large
-numbers of records.
-
-Persisting a single entity with Spring Data JPA is straightforward. Persisting thousands of entities efficiently
-requires more care.
-
-The application may spend considerable time issuing JDBC statements, synchronizing the persistence context, generating
-identifiers, and waiting for database round trips. These costs can become significant even when individual SQL
-statements execute quickly.
-
-The goal is not simply to execute fewer statements. It is to reduce unnecessary overhead while preserving the
-transaction semantics and consistency guarantees required by the application.
-
-The examples use PostgreSQL, Spring Data JPA, and Hibernate 6.
-
 # 1. Understanding Write Throughput
 
-Consider an application that needs to insert 10,000 records.
-
-A straightforward implementation might look like this:
+Consider an application that needs to insert 10,000 records using Spring Data JPA:
 
 ```java
 @Transactional
@@ -65,10 +48,11 @@ INSERT INTO event (id, type, payload) VALUES (?, ?, ?);
 INSERT INTO event (id, type, payload) VALUES (?, ?, ?);
 ```
 
-Repeated thousands of times. Even when the database can execute each insert efficiently, the cumulative cost of 
-JDBC calls, network communication, and statement execution can limit throughput.
+Repeated thousands of times. Even when the database can execute each insert efficiently, the cumulative cost of JDBC
+calls, network communication, and statement execution can limit throughput.
 
-There are several distinct sources of overhead:
+The examples in this article use PostgreSQL, Spring Data JPA, and Hibernate 6. There are several distinct sources of
+overhead:
 
 - **Database round trips:** Communication between the application and PostgreSQL.
 - **Statement execution:** Parsing, planning, and executing SQL statements.
@@ -76,14 +60,13 @@ There are several distinct sources of overhead:
 - **Identifier generation:** Obtaining identifiers for newly persisted entities.
 - **Transaction processing:** Maintaining indexes, constraints, and transactional state.
 
-Optimizing one of these costs does not necessarily eliminate the others.
+Optimizing one of these costs does not necessarily eliminate the others. The transaction semantics and consistency
+guarantees required by the application still apply.
 
 # 2. JDBC Batching
 
-JDBC provides a batching mechanism that allows an application to group multiple statement executions.
-Rather than executing each statement independently, the application can add parameter sets to a batch and execute them
-together.
-
+JDBC provides a batching mechanism that allows an application to group multiple statement executions. Rather than
+executing each statement independently, the application can add parameter sets to a batch and execute them together.
 Hibernate supports this mechanism for entity inserts, updates, and deletes.
 
 ## 2.1 Enabling Hibernate batching
@@ -138,13 +121,13 @@ INSERT INTO event (id, type, payload)
 VALUES (?, ?, ?);
 ```
 
-The difference is how Hibernate submits repeated executions through JDBC. With a batch size of 50, inserting 
-10,000 entities may require approximately 200 JDBC batch executions rather than 10,000 individual executions.
+The difference is how Hibernate submits repeated executions through JDBC. With a batch size of 50, inserting 10,000
+entities may require approximately 200 JDBC batch executions rather than 10,000 individual executions.
 
 A JDBC batch execution is not necessarily a single network round trip, nor does it imply that PostgreSQL processes one
 SQL statement. The number of round trips and server-side statements depends on the JDBC driver and its configuration.
 
-The PostgreSQL driver's optional batch rewriting is discussed in section 6.2.
+The PostgreSQL driver can also rewrite compatible batched inserts (see section 6.2).
 
 ## 2.2 Batching is not the same as saveAll()
 
@@ -154,10 +137,9 @@ Spring Data JPA provides `saveAll()`:
 eventRepository.saveAll(events);
 ```
 
-Despite its name, `saveAll()` does not inherently perform a database bulk insert. Spring Data JPA processes the 
-supplied entities individually, delegating each operation to the underlying persistence provider.
-Whether Hibernate batches the resulting SQL depends on its configuration, identifier generation strategy, and the SQL
-statements being executed.
+Despite its name, `saveAll()` does not inherently perform a database bulk insert. Spring Data JPA processes the supplied
+entities individually, delegating each operation to the underlying persistence provider. Whether Hibernate batches the
+resulting SQL depends on its configuration, identifier generation strategy, and the SQL statements being executed.
 
 For example:
 
@@ -168,20 +150,15 @@ public void createEvents(List<Event> events) {
 }
 ```
 
-With JDBC batching enabled, this can be an effective approach for moderate workloads.
-Without batching, however, it may still result in thousands of separate JDBC statement executions.
-The important distinction is that `saveAll()` is a repository API for saving multiple entities, while JDBC batching is
-an execution optimization.
+With JDBC batching enabled, this can be an effective approach for moderate workloads. Without batching, however, it may
+still result in thousands of separate JDBC statement executions. The important distinction is that `saveAll()` is a
+repository API for saving multiple entities, while JDBC batching is an execution optimization.
 
-There is another consideration when identifiers are assigned by the application. 
-
-Spring Data JPA must determine whether an entity is new to decide whether to persist or merge it. By default, it 
-checks a nullable, non-primitive version property first, if one exists, and otherwise
-checks whether the identifier is `null`. 
-
-An entity with an assigned `UUID` and no version property may therefore be treated
-as existing, causing `save()` to call `merge()` rather than `persist()`. This can introduce extra database reads and
-entity-copying overhead.
+When identifiers are assigned by the application, Spring Data JPA must determine whether an entity is new to decide
+whether to persist or merge it. By default, it checks a nullable, non-primitive version property first, if one exists,
+and otherwise checks whether the identifier is `null`. An entity with an assigned `UUID` and no version property may
+therefore be treated as existing, causing `save()` to call `merge()` rather than `persist()`. This can introduce extra
+database reads and entity-copying overhead.
 
 For insert-only operations where the application knows that the entities are new, explicit `entityManager.persist()`
 avoids this ambiguity. Alternatively, entities with assigned identifiers can implement Spring Data's `Persistable`
@@ -213,10 +190,9 @@ entityManager.persist(customer2);
 entityManager.persist(order2);
 ```
 
-Without ordering, the generated statements may alternate between tables.
-
-Because JDBC batching generally groups executions of the same SQL statement, alternating statement types can reduce
-batching opportunities. With insert ordering enabled, Hibernate can group compatible inserts more effectively.
+Without ordering, the generated statements may alternate between tables. Because JDBC batching generally groups
+executions of the same SQL statement, alternating statement types can reduce batching opportunities. With insert
+ordering enabled, Hibernate can group compatible inserts more effectively.
 
 However, ordering introduces additional work within Hibernate and can affect the order in which statements are executed.
 It should be evaluated against the application's mappings and workload rather than enabled without measurement.
@@ -252,8 +228,8 @@ entities. Bulk updates have different persistence-context and optimistic-locking
 
 # 3. Identifier Generation and Batching
 
-Identifier generation has a significant influence on insert performance.
-Different generation strategies interact with Hibernate batching in different ways.
+The identifier generation strategy determines whether Hibernate can defer inserts until the persistence context is
+flushed.
 
 ## 3.1 Identity columns
 
@@ -271,10 +247,9 @@ public class Event {
 }
 ```
 
-With PostgreSQL, this commonly maps to an identity-backed column.
-The database generates the identifier when the row is inserted.
-Hibernate generally needs to execute the insert to obtain the generated identifier.
-As a result, Hibernate disables JDBC insert batching for entities using identity identifier generation.
+With PostgreSQL, this commonly maps to an identity-backed column. The database generates the identifier when the row is
+inserted. Hibernate generally needs to execute the insert to obtain the generated identifier. As a result, Hibernate
+disables JDBC insert batching for entities using identity identifier generation.
 
 Even if the application configures:
 
@@ -288,9 +263,7 @@ Inserts for identity-generated entities will not benefit from Hibernate's normal
 
 ## 3.2 Sequence-based identifiers
 
-A sequence-based strategy allows Hibernate to obtain identifiers before executing the corresponding inserts.
-
-For example:
+A sequence-based strategy allows Hibernate to obtain identifiers before executing the corresponding inserts:
 
 ```java
 @Entity
@@ -312,17 +285,15 @@ public class Event {
 }
 ```
 
-PostgreSQL sequences provide identifiers independently of row insertion.
-Hibernate can obtain identifiers and defer the inserts until the persistence context is flushed.
-This makes JDBC insert batching possible.
+PostgreSQL sequences provide identifiers independently of row insertion. Hibernate can obtain identifiers and defer
+the inserts until the persistence context is flushed. This makes JDBC insert batching possible.
 
-However, obtaining one sequence value for every inserted entity can introduce additional database communication.
-The `allocationSize` setting allows Hibernate to allocate identifiers in groups using its configured sequence optimizer.
-With an appropriate optimizer, Hibernate can reduce the frequency of sequence access.
-
-For example, with an allocation size of 50 and a compatible pooled optimizer, Hibernate can reserve identifiers for
-approximately 50 entities with one sequence access, instead of fetching a sequence value for each entity. The exact
-allocation behavior depends on the optimizer.
+However, obtaining one sequence value for every inserted entity can introduce additional database communication. The
+`allocationSize` setting allows Hibernate to allocate identifiers in groups using its configured sequence optimizer.
+With an appropriate optimizer, Hibernate can reduce the frequency of sequence access. For example, with an allocation
+size of 50 and a compatible pooled optimizer, Hibernate can reserve identifiers for approximately 50 entities with one
+sequence access, instead of fetching a sequence value for each entity. The exact allocation behavior depends on the
+optimizer.
 
 The sequence definition and Hibernate allocation settings must be compatible. In particular, an existing PostgreSQL
 sequence may need an increment that matches the allocation size used by the selected optimizer. Hibernate can validate
@@ -350,8 +321,8 @@ public class Event {
 }
 ```
 
-Hibernate can generate UUID identifiers without inserting the row first. Consequently, UUID generation does not 
-impose the same JDBC batching limitation as identity columns.
+Hibernate can generate UUID identifiers without inserting the row first. Consequently, UUID generation does not impose
+the same JDBC batching limitation as identity columns.
 
 An application can also assign identifiers explicitly:
 
@@ -363,15 +334,11 @@ entityManager.persist(event);
 ```
 
 The tradeoffs differ from sequence-based identifiers. Random UUIDs can affect index locality and storage behavior,
-particularly when used as primary keys in large PostgreSQL
-tables.
+particularly when used as primary keys in large PostgreSQL tables.
 
 Hibernate 6's default UUID generator typically produces random UUIDv4 values. Time-ordered identifiers such as UUIDv7
 can improve index insertion locality, although their suitability depends on the application's requirements and the UUID
 generator being used. `GenerationType.UUID` should not be assumed to produce UUIDv7.
-
-Identifier generation should therefore be considered part of the write-performance design rather than merely an
-entity-mapping detail.
 
 # 4. Managing the Persistence Context
 
@@ -389,12 +356,9 @@ public void importEvents(List<Event> events) {
 ```
 
 If the method persists 100,000 entities, Hibernate may retain all of them in the persistence context until the
-transaction completes.
-
-The persistence context maintains references to managed entities and coordinates pending database operations.
-
-As the number of managed entities grows, memory consumption and persistence-context processing overhead can become
-significant.
+transaction completes. The persistence context maintains references to managed entities and coordinates pending database
+operations. As the number of managed entities grows, memory consumption and persistence-context processing overhead can
+become significant.
 
 ## 4.1 Flushing and clearing in batches
 
@@ -433,21 +397,16 @@ large imports, read and process records incrementally in chunks rather than mate
 
 ## 4.2 Batch size and transaction size
 
-The JDBC batch size and transaction size are different concepts.
-A JDBC batch groups statement executions.
-A transaction determines the atomic unit of work.
-An application can insert 100,000 rows in a single transaction while flushing JDBC batches of 50 statements.
+The JDBC batch size and transaction size are different concepts. A JDBC batch groups statement executions. A transaction
+determines the atomic unit of work. An application can insert 100,000 rows in a single transaction while flushing JDBC
+batches of 50 statements.
 
-Alternatively, it can divide the import into multiple transactions.
-These approaches have different tradeoffs.
-A single transaction provides all-or-nothing semantics but may hold database resources for longer.
-Multiple transactions reduce the amount of work associated with each commit but allow partial progress if a later
-transaction fails.
+Alternatively, it can divide the import into multiple transactions. These approaches have different tradeoffs. A single
+transaction provides all-or-nothing semantics but may hold database resources for longer. Multiple transactions reduce
+the amount of work associated with each commit but allow partial progress if a later transaction fails.
 
-The appropriate choice depends on whether the application requires the entire import to be atomic.
-For example, processing independent events may allow transaction boundaries between chunks.
-Transferring financial balances between accounts generally requires stronger atomicity guarantees.
-Increasing throughput should not come at the expense of required consistency properties.
+Processing independent events may allow transaction boundaries between chunks. Transferring financial balances between
+accounts generally requires stronger atomicity guarantees.
 
 For 10,000 rows, consider three different execution models:
 
@@ -463,14 +422,13 @@ without duplicating data.
 
 # 5. Bulk Operations with Spring Data JPA
 
-JDBC batching still involves individual entity operations.
-For some workloads, it is more efficient to execute a single SQL statement that affects many rows.
-JPA supports bulk updates and deletes through JPQL.
+JDBC batching still involves individual entity operations. For some workloads, it is more efficient to execute a single
+SQL statement that affects many rows. JPA supports bulk updates and deletes through JPQL.
 
 ## 5.1 Bulk updates
 
-Suppose an application needs to mark all expired orders as canceled.
-One approach would be to load the matching entities and update them individually.
+Suppose an application needs to mark all expired orders as canceled. One approach would be to load the matching entities
+and update them individually.
 
 ```java
 @Transactional
@@ -483,8 +441,8 @@ public void cancelExpiredOrders(Instant cutoff) {
 }
 ```
 
-Hibernate must load the matching entities and manage their state.
-For large result sets, this introduces unnecessary overhead when the application only needs to update a column.
+Hibernate must load the matching entities and manage their state. For large result sets, this introduces unnecessary
+overhead when the application only needs to update a column.
 
 A bulk update can express the operation directly:
 
@@ -513,15 +471,14 @@ WHERE status = 'PENDING'
   AND created_at < ?;
 ```
 
-This avoids loading and modifying each entity individually.
-The returned integer indicates the number of affected entities reported by the bulk operation.
+This avoids loading and modifying each entity individually. The returned integer indicates the number of affected
+entities reported by the bulk operation.
 
 ## 5.2 Bulk operations bypass the persistence context
 
-Bulk JPQL updates and deletes have different semantics from ordinary entity operations.
-They execute directly against the database rather than modifying each managed entity.
-Consequently, they bypass normal entity dirty checking and do not synchronize already-managed entity instances with the
-updated database state.
+Bulk JPQL updates and deletes have different semantics from ordinary entity operations. They execute directly against
+the database rather than modifying each managed entity. Consequently, they bypass normal entity dirty checking and do
+not synchronize already-managed entity instances with the updated database state.
 
 Consider:
 
@@ -559,8 +516,8 @@ It also supports flushing before executing the query:
 )
 ```
 
-These options can be useful, but clearing the persistence context detaches all managed entities.
-Pending changes must be handled carefully to avoid losing work that has not been flushed.
+These options can be useful, but clearing the persistence context detaches all managed entities. Pending changes must be
+handled carefully to avoid losing work that has not been flushed.
 
 Bulk operations also bypass ordinary entity lifecycle callbacks. Applications relying on callbacks, auditing listeners,
 or entity-level version checks need to account for these differences.
@@ -596,15 +553,13 @@ int updateStatus(
 ```
 
 This advances the version for affected rows, but it is **not** equivalent to checking an expected version for each
-entity. If the operation requires compare-and-swap semantics, the WHERE clause must include the expected version or another
-concurrency condition. The application must check the affected-row count against the expected number of updates and
-handle mismatches appropriately.
+entity. If the operation requires compare-and-swap semantics, the WHERE clause must include the expected version or
+another concurrency condition. The application must check the affected-row count against the expected number of updates
+and handle mismatches appropriately.
 
 ## 5.3 Bulk deletes
 
-The same principle applies to deletes.
-
-For example:
+A bulk delete can remove expired events without loading them:
 
 ```java
 @Transactional
@@ -616,13 +571,13 @@ For example:
 int deleteOldEvents(@Param("cutoff") Instant cutoff);
 ```
 
-This avoids loading every entity before deletion.
-However, bulk deletes do not invoke entity removal callbacks or automatically apply ORM-level cascading operations.
-Database foreign-key constraints and database-defined cascading rules still apply.
+This avoids loading every entity before deletion. However, bulk deletes do not invoke entity removal callbacks or
+automatically apply ORM-level cascading operations. Database foreign-key constraints and database-defined cascading
+rules still apply.
 
-For large deletions, a single statement may also create substantial database work.
-Deleting millions of rows in one transaction can generate significant WAL activity, hold locks, and leave dead tuples
-that PostgreSQL must subsequently reclaim.
+For large deletions, a single statement may also create substantial database work. Deleting millions of rows in one
+transaction can generate significant WAL activity, hold locks, and leave dead tuples that PostgreSQL must subsequently
+reclaim.
 
 Large cleanup operations may therefore benefit from processing rows in smaller chunks or using partitioning when the
 data model permits it.
@@ -630,9 +585,7 @@ data model permits it.
 # 6. Bulk Inserts with PostgreSQL
 
 JPQL supports bulk updates and deletes, but it does not provide a portable bulk `INSERT ... VALUES` mechanism equivalent
-to PostgreSQL's native SQL capabilities.
-
-For high-volume inserts, native SQL or JDBC may be more appropriate.
+to PostgreSQL's native SQL capabilities. For high-volume inserts, native SQL or JDBC may be more appropriate.
 
 ## 6.1 Multi-row inserts
 
@@ -646,16 +599,13 @@ VALUES
     (?, ?, ?);
 ```
 
-This differs from JDBC batching.
-A multi-row insert is one SQL statement containing multiple rows.
-JDBC batching groups multiple executions of a parameterized statement.
-Both approaches can reduce overhead, but they operate at different levels.
+This differs from JDBC batching. A multi-row insert is one SQL statement containing multiple rows. JDBC batching groups
+multiple executions of a parameterized statement. Both approaches can reduce overhead, but they operate at different
+levels.
 
 Multi-row inserts can be particularly effective when the application does not require JPA entity lifecycle behavior.
 However, very large statements have their own costs, including parameter handling, memory consumption, and statement
 construction.
-
-The appropriate number of rows per statement should be measured.
 
 ## 6.2 PostgreSQL JDBC batch rewriting
 
@@ -671,27 +621,21 @@ The layers involved are distinct:
 | Native multi-row `INSERT`       | Application sends a single SQL statement containing multiple rows |
 | PostgreSQL `COPY`               | Uses PostgreSQL's bulk data-loading mechanism                     |
 
-These mechanisms are not all mutually exclusive. For example, Hibernate can submit a JDBC batch that the PostgreSQL
-driver subsequently rewrites.
-
-For example:
+These mechanisms are not all mutually exclusive. Hibernate can submit a JDBC batch that the PostgreSQL driver
+subsequently rewrites. Enable rewriting through the connection URL:
 
 ```properties
 jdbc:postgresql://localhost:5432/app?reWriteBatchedInserts=true
 ```
 
-When applicable, the driver can rewrite compatible batched inserts into multi-row insert statements.
-This can reduce protocol and execution overhead beyond ordinary JDBC batching.
-However, rewriting depends on the SQL statement and driver behavior.
-
-It should not be assumed that every batched insert will be rewritten.
-The generated database workload should be measured with the setting enabled and disabled.
+When applicable, the driver can rewrite compatible batched inserts into multi-row insert statements. This can reduce
+protocol and execution overhead beyond ordinary JDBC batching. However, rewriting depends on the SQL statement and
+driver behavior. It should not be assumed that every batched insert will be rewritten. The generated database workload
+should be measured with the setting enabled and disabled.
 
 ## 6.3 Using JdbcTemplate
 
-Spring's `JdbcTemplate` provides a direct way to execute JDBC batches without creating managed entities.
-
-For example:
+Spring's `JdbcTemplate` provides a direct way to execute JDBC batches without creating managed entities:
 
 ```java
 @Transactional
@@ -712,19 +656,16 @@ public void insertEvents(List<EventData> events) {
 }
 ```
 
-This avoids the overhead of entity materialization, dirty checking, and persistence-context management.
-The application also gains direct control over the SQL being executed.
-The tradeoff is that it no longer benefits from JPA entity lifecycle management for these operations.
+This avoids the overhead of entity materialization, dirty checking, and persistence-context management. The application
+also gains direct control over the SQL being executed. The tradeoff is that it no longer benefits from JPA entity
+lifecycle management for these operations.
 
-For straightforward bulk inserts, this may be desirable.
-For operations involving complex entity relationships, cascades, or domain behavior, JPA may still provide a more
-convenient programming model.
+For straightforward bulk inserts, this may be desirable. For operations involving complex entity relationships,
+cascades, or domain behavior, JPA may still provide a more convenient programming model.
 
 ## 6.4 PostgreSQL COPY
 
-For very large data imports, PostgreSQL provides the `COPY` command.
-
-For example:
+For very large data imports, PostgreSQL provides the `COPY` command:
 
 ```sql
 COPY event (id, type, payload)
@@ -732,27 +673,21 @@ FROM STDIN
 WITH (FORMAT CSV);
 ```
 
-`COPY` is designed for transferring large amounts of data between a client and PostgreSQL.
+`COPY` is designed for transferring large amounts of data between a client and PostgreSQL. It can be substantially more
+efficient than executing individual inserts, even when JDBC batching is enabled. The PostgreSQL JDBC driver exposes COPY
+functionality through its `CopyManager` API. However, COPY requires a different integration approach from ordinary
+Spring Data repositories. The application must manage the input format, error handling, and database interaction
+explicitly.
 
-It can be substantially more efficient than executing individual inserts, even when JDBC batching is enabled.
-The PostgreSQL JDBC driver exposes COPY functionality through its `CopyManager` API.
-However, COPY requires a different integration approach from ordinary Spring Data repositories.
-The application must manage the input format, error handling, and database interaction explicitly.
-
-COPY also does not invoke JPA entity callbacks or manage inserted rows as entities.
-It does not bypass PostgreSQL's normal transactional guarantees. Constraints, indexes, and triggers still apply, and
-loading into ordinary logged tables generates WAL. The database work may remain substantial even when client-side
-insertion overhead is greatly reduced.
-
-It is particularly useful for bulk imports, data migrations, and ingestion pipelines where the application can process
-records without ORM lifecycle management.
+COPY also does not invoke JPA entity callbacks or manage inserted rows as entities. It does not bypass PostgreSQL's
+normal transactional guarantees. Constraints, indexes, and triggers still apply, and loading into ordinary logged tables
+generates WAL. The database work may remain substantial even when client-side insertion overhead is greatly reduced.
 
 # 7. Measuring Write Performance
 
-Write optimizations should be evaluated using representative workloads.
-A larger JDBC batch size does not automatically translate into proportionally higher throughput.
-Performance depends on the database schema, indexes, constraints, network latency, transaction size, and the amount of
-work performed by PostgreSQL.
+Write optimizations should be evaluated using representative workloads. A larger JDBC batch size does not automatically
+translate into proportionally higher throughput. Performance depends on the database schema, indexes, constraints,
+network latency, transaction size, and the amount of work performed by PostgreSQL.
 
 ## 7.1 Measuring throughput
 
@@ -762,8 +697,8 @@ A basic throughput metric is:
 Throughput (rows/sec) = Rows processed / Elapsed time (seconds)
 ```
 
-For example, inserting 100,000 rows in 10 seconds corresponds to 10,000 rows per second.
-However, throughput alone does not describe the complete workload.
+For example, inserting 100,000 rows in 10 seconds corresponds to 10,000 rows per second. However, throughput alone does
+not describe the complete workload.
 
 A useful benchmark should also consider:
 
@@ -774,10 +709,6 @@ A useful benchmark should also consider:
 - Database I/O and WAL generation.
 - Lock contention.
 - Error and retry behavior.
-
-It is also important to distinguish the time required to queue entity operations from the time required to flush and
-commit them. Measuring only the execution time of a `persist()` loop can produce misleading results because Hibernate 
-may defer the actual SQL execution.
 
 ## 7.2 Comparing write strategies
 
@@ -792,23 +723,9 @@ For a representative insert workload, useful comparisons include:
 | Native multi-row INSERT       | No                  | Not required            | Single SQL statement for multiple rows |
 | PostgreSQL COPY               | No                  | Not applicable          | Optimized for large imports            |
 
-The relative performance of these approaches depends on the workload.
-For small batches, the convenience of JPA may outweigh any measurable overhead.
-For large imports, avoiding entity management entirely can provide substantial benefits.
-The objective is to choose the simplest approach that meets the application's throughput and consistency requirements.
+For small batches, the convenience of JPA may outweigh any measurable overhead. For large imports, avoiding entity
+management entirely can provide substantial benefits.
 
-# Conclusion
-
-Spring Data JPA provides a convenient way to persist application state, but efficient bulk writes require an
-understanding of how Hibernate interacts with JDBC and PostgreSQL.
-
-JDBC batching can reduce the overhead of executing repeated statements. Identifier generation determines whether
-Hibernate can batch inserts efficiently. Persistence-context management becomes increasingly important as the number of
-entities grows.
-
-For workloads that do not require entity lifecycle management, JDBC batching, native SQL, and PostgreSQL COPY provide
-alternatives that can offer better throughput.
-
-The goal is not to replace JPA with SQL everywhere. It is to understand where the abstraction adds value, where it
-introduces overhead, and when a more direct database operation is appropriate. Measure the full operation, including
-flushing, committing, and database-side work, and preserve the transaction boundaries that correctness requires.
+Distinguish the time required to queue entity operations from the time required to flush and commit them. Measuring only
+the execution time of a `persist()` loop can produce misleading results because Hibernate may defer the actual SQL
+execution.
