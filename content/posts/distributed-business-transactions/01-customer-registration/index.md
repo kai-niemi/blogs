@@ -716,9 +716,9 @@ The `WalletSagaStepTest` class covers both cases:
 
 ### Retrying database transactions
 
-The services run their local transactions at `SERIALIZABLE`, CockroachDB's default isolation level. Transaction
-conflicts that surface as SQLSTATE `40001` are handled by the shared `@TransactionBoundary` mechanism, which performs up
-to five retries with an initial delay of 50 ms and jitter.
+The services run their local transactions at `SERIALIZABLE`, CockroachDB's default isolation level.
+Serialization failures reported as SQLSTATE `40001` are handled by the shared `@TransactionBoundary`
+mechanism, which performs up to five retries with an initial delay of 50 ms and jitter.
 
 An ambiguous commit outcome (`40003`) is handled differently. The transaction boundary does not retry it as though the
 transaction were known to have failed.
