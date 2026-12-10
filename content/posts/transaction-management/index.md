@@ -28,7 +28,7 @@ This article is the first in a series about data access with Spring Data.
 
 {{< series-nav >}}
 
-This article covers a selection of transaction management patterns, pitfalls, and implementation details when using
+We'll look at a selection of transaction management patterns, pitfalls, and implementation details when using
 Spring Boot with Spring Data JPA or JDBC. The topics include transaction boundaries, connection management, isolation
 and concurrency control, read-only transactions, and handling transaction failures.
 
@@ -79,10 +79,10 @@ public class TransferService {
 Both account modifications participate in the same transaction. If either operation fails with an exception that
 triggers rollback, neither modification is committed.
 
-The service method provides a transaction boundary around a complete database operation. Both updates commit or roll
-back together, but this example demonstrates atomicity, not concurrency correctness. Under PostgreSQL's default
-`READ COMMITTED` isolation, concurrent transfers can still produce lost updates if balances are read and overwritten
-without locking or version checks. The concurrency section covers ways to prevent this.
+The service method provides a transaction boundary around a complete database operation. This example demonstrates
+atomicity, not concurrency correctness. Under PostgreSQL's default `READ COMMITTED` isolation, concurrent transfers
+can still produce lost updates if balances are read and overwritten without locking or version checks. The concurrency
+section covers ways to prevent this.
 
 Spring's default `REQUIRED` propagation starts a transaction when none exists or participates in an existing one. This
 is convenient, but it also means transaction ownership depends on the calling context. A service method that starts its
@@ -136,7 +136,7 @@ public @interface TransactionMandatory {
 }
 ```
 
-Illustrated usage in the transfer example above:
+In the transfer service:
 
 ```java
 @TransactionBoundary
@@ -148,7 +148,7 @@ public void transfer(
 }
 ```
 
-Then in some collaborating service:
+In a participating service:
 
 ```java
 @TransactionMandatory
@@ -186,12 +186,14 @@ This creates several problems:
 - External operations cannot be rolled back by the database.
 - Timeouts can leave the outcome of remote operations uncertain.
 
-One way to shorten the database transaction is to perform the external operation before entering the transactional
+One way to shorten the database transaction is to perform the external operations before entering the transactional
 service:
 
 ```java
 public void processOrder(Order order) {
     paymentClient.authorize(order);
+
+    inventoryClient.reserve(order);
 
     orderTransactionService.createOrder(order);
 }
@@ -212,23 +214,23 @@ public class OrderTransactionService {
 ```
 
 This reduces transaction duration but changes the failure scenarios. If payment authorization succeeds and the database
-transaction fails, the application must handle an authorization without a corresponding order. Reversing the order of
-operations creates a different failure window. Neither arrangement makes the overall workflow atomic.
+transaction fails, the application must handle an authorization without a corresponding order. Inventory reservation
+introduces another external operation whose outcome must be accounted for. Reversing the order of operations creates a
+different failure window. Neither arrangement makes the overall workflow atomic.
 
 For workflows requiring reliable coordination between database changes and message publication, the transactional outbox
-pattern is generally more appropriate.
+pattern is generally more appropriate. It does not by itself resolve the failure window between synchronous external
+calls and the database transaction.
 
-See [Best-Effort One-Phase Commit and the Dual-Write Problem](/posts/best-effort-one-phase-commit-and-the-dual-write-problem/)
-for a discussion of these tradeoffs.
+See [Best-Effort One-Phase Commit and the Dual-Write
+Problem](/posts/best-effort-one-phase-commit-and-the-dual-write-problem/) for a discussion of these tradeoffs.
 
 ### Spring Transaction Proxies
 
-Spring typically implements declarative transactions using AOP proxies.
-
-When a caller invokes a transactional method through the Spring proxy, the transaction interceptor establishes or joins
-a transaction before invoking the target method.
-
-The transaction interceptor commits when the method completes successfully or rolls back when an exception requires it.
+Spring typically implements declarative transactions using AOP proxies. When a caller invokes a transactional method
+through the proxy, the transaction interceptor establishes or joins a transaction before invoking the target method. The
+interceptor handles commit or rollback according to the outcome of the invocation and the applicable rollback rules. A
+normal return does not guarantee a successful commit if the transaction has been marked rollback-only.
 
 ```mermaid
 sequenceDiagram
@@ -254,7 +256,8 @@ The diagram represents the logical transaction lifecycle. Depending on the trans
 acquiring a physical database connection and starting the corresponding database transaction may be deferred until the
 connection is needed.
 
-An important consequence of proxy-based transaction management is that **self-invocation does not pass through the proxy**.
+An important consequence of proxy-based transaction management is that **self-invocation does not pass through the
+proxy**.
 
 ```java
 @Service
@@ -275,7 +278,7 @@ Here, the annotation on `transfer()` does not establish a new transaction when c
 
 Moving the transactional operation into another Spring-managed service avoids this problem.
 
-For programmatic control, Spring also provides `TransactionTemplate`:
+Spring also provides `TransactionTemplate` for controlling transaction boundaries independently of method boundaries:
 
 ```java
 transactionTemplate.executeWithoutResult(status -> {
@@ -283,8 +286,6 @@ transactionTemplate.executeWithoutResult(status -> {
     accountRepository.credit(targetId, amount);
 });
 ```
-
-This can be useful when transaction boundaries must be controlled independently of method boundaries.
 
 ## Transaction and Connection Management
 
@@ -317,9 +318,8 @@ fail until the transaction is rolled back, unless the application uses savepoint
 
 ### JDBC Auto-Commit
 
-JDBC connections default to auto-commit mode unless configured otherwise.
-
-With auto-commit enabled, each statement executes as its own transaction when no explicit transaction is active.
+JDBC connections default to auto-commit mode unless configured otherwise. With auto-commit enabled, each statement
+executes as its own transaction when no explicit transaction is active.
 
 ```java
 connection.setAutoCommit(true);
@@ -402,12 +402,14 @@ Isolation determines how concurrent transactions interact and which intermediate
 
 The SQL standard defines four isolation levels:
 
-| Isolation level | General behavior |
-|---|---|
-| Read Uncommitted | Permits the weakest isolation |
-| Read Committed | Prevents dirty reads |
-| Repeatable Read | Provides stronger consistency across repeated reads |
-| Serializable | Requires results equivalent to some serial execution |
+| Isolation level | Dirty reads | Nonrepeatable reads | Phantom reads |
+|---|---|---|---|
+| Read Uncommitted | Permitted | Permitted | Permitted |
+| Read Committed | Prevented | Permitted | Permitted |
+| Repeatable Read | Prevented | Prevented | Permitted |
+| Serializable | Prevented | Prevented | Prevented |
+
+Serializable requires results equivalent to some serial execution.
 
 Database implementations differ in how they provide these guarantees.
 
@@ -416,7 +418,8 @@ UNCOMMITTED nor REPEATABLE READ, while MySQL InnoDB supports all four standard i
 under READ UNCOMMITTED.
 
 The SQL standard's isolation levels do not capture every possible concurrency anomaly. For a more detailed examination
-of their limitations, see [A Critique of ANSI SQL Isolation Levels](https://blog.acolyer.org/2016/02/24/a-critique-of-ansi-sql-isolation-levels/),
+of their limitations, see
+[A Critique of ANSI SQL Isolation Levels](https://blog.acolyer.org/2016/02/24/a-critique-of-ansi-sql-isolation-levels/),
 a review of the influential 1995 paper by Berenson et al.
 
 `SERIALIZABLE` is intended to provide the strongest isolation guarantee, but its implementation and guarantees vary
@@ -443,14 +446,8 @@ inherits that transaction's isolation level.
 
 ### Lost Updates
 
-Consider two concurrent transactions updating the same account balance.
-
-Both read an initial balance of 100.
-
-Transaction A subtracts 20, while transaction B subtracts 30.
-
-If each calculates a new balance in application code and writes it without concurrency protection, the final balance
-may reflect only one update.
+Two concurrent transactions read an account balance of 100. Transaction A subtracts 20, while transaction B subtracts
+30. Both calculate the new balance in application code and write it back to the database.
 
 ```mermaid
 sequenceDiagram
@@ -474,8 +471,6 @@ sequenceDiagram
 
 Under PostgreSQL's default `READ COMMITTED` isolation, this can happen when an application reads a value and later
 writes an absolute replacement value.
-
-Several approaches can prevent it.
 
 **Atomic SQL updates** avoid the separate read-modify-write cycle:
 
@@ -548,9 +543,7 @@ public AccountSummary getAccount(Long id) {
 The meaning of `readOnly = true` depends on the transaction manager and persistence provider.
 
 With Hibernate as the JPA provider, Spring can optimize read-only transactions by adjusting the flush mode and disabling
-dirty checking for loaded entities.
-
-This may improve performance for read-heavy workloads involving managed entities.
+dirty checking for loaded entities. This may improve performance for read-heavy workloads involving managed entities.
 
 However, **Spring's read-only declaration is not necessarily enforced by the database**.
 
@@ -578,23 +571,18 @@ enforcement provide stronger guarantees than application annotations alone.
 
 ## Transaction Failures and Retries
 
-Transactions can fail for reasons unrelated to application validation.
-
-Common examples include serialization conflicts, deadlocks, constraint violations, timeouts, and lost database
+Transactions can fail because of serialization conflicts, deadlocks, constraint violations, timeouts, or lost database
 connections.
 
 Correct failure handling requires distinguishing errors that can be retried from errors whose outcome is uncertain.
 
 ### Serialization Failures and Deadlocks
 
-PostgreSQL reports serialization failures using SQLSTATE `40001`.
-
-These can occur under `SERIALIZABLE` isolation when concurrent transactions cannot be committed in a serializable order.
-PostgreSQL can also report `40001` under `REPEATABLE READ`, including for concurrent update conflicts.
+PostgreSQL reports serialization failures using SQLSTATE `40001`. These can occur under `SERIALIZABLE` isolation when
+concurrent transactions cannot be committed in a serializable order. PostgreSQL can also report `40001` under
+`REPEATABLE READ`, including for concurrent update conflicts.
 
 Deadlocks are reported using SQLSTATE `40P01`.
-
-For example:
 
 ```mermaid
 sequenceDiagram
@@ -625,15 +613,12 @@ PostgreSQL detects the deadlock and aborts one transaction.
 Both serialization failures and deadlocks may be transient. Retrying the complete transaction can succeed once the
 conflicting activity has completed.
 
-The important requirement is that **the retry must start a new transaction**.
-
-Retrying an individual SQL statement inside a transaction that has already been aborted is generally insufficient.
+**The retry must start a new transaction.** Retrying an individual SQL statement inside a transaction that has already
+been aborted is generally insufficient.
 
 ### Ambiguous Commit Outcomes
 
 A more difficult failure occurs when the connection is lost during commit.
-
-Consider:
 
 ```mermaid
 sequenceDiagram
@@ -660,9 +645,7 @@ Blindly retrying a non-idempotent operation can therefore execute it twice.
 This distinction is particularly important for payments, transfers, and other operations that must not be duplicated.
 
 The usual solution is to associate the logical operation with a stable identifier and make duplicate execution
-detectable.
-
-For example:
+detectable:
 
 ```sql
 CREATE TABLE transfers (
@@ -686,12 +669,9 @@ idempotency keys and request semantics.
 
 ### Transaction Retry Boundaries
 
-Spring Retry can be used to retry transient transaction failures.
-
-A critical detail is the ordering of retry and transaction interceptors.
-
-The retry interceptor must execute outside the transaction interceptor so that every attempt receives a fresh
-transaction. The retry scope must include the commit, since a serialization failure can be reported when committing.
+When using Spring Retry for transient transaction failures, the retry interceptor must execute outside the transaction
+interceptor so that every attempt receives a fresh transaction. The retry scope must include the commit, since a
+serialization failure can be reported when committing.
 
 ```mermaid
 sequenceDiagram
@@ -766,8 +746,9 @@ starts an independent transaction. In this example the retrying service is non-t
 existing transaction would violate the transaction ownership convention described earlier. For serialization failures
 and deadlocks, the failed transaction is rolled back before the retry interceptor initiates another attempt.
 
-Actual exception types depend on the persistence framework, transaction manager, and exception translation. Retry
-policies should be tested against the database errors the application encounters.
+Actual exception types depend on the persistence framework, transaction manager, and exception translation.
+`DeadlockLoserDataAccessException` is deprecated as of Spring Framework 6.0. Retry policies should be tested against the
+database errors the application encounters.
 
 The example also assumes that the transaction does not perform irreversible external side effects.
 
@@ -783,11 +764,9 @@ repeated contention but does not eliminate the underlying conflicts.
 
 ### Rollback Rules
 
-By default, Spring rolls back declarative transactions for unchecked exceptions and `Error` subclasses.
-
-Checked exceptions do not trigger rollback unless configured.
-
-For example:
+By default, Spring rolls back declarative transactions for unchecked exceptions and `Error` subclasses. Checked
+exceptions do not trigger rollback unless configured, which matters when service methods use checked exceptions to
+report failures that should invalidate the transaction:
 
 ```java
 @Transactional(
@@ -797,9 +776,6 @@ public void execute() throws BusinessException {
     // ...
 }
 ```
-
-This distinction matters when service methods use checked exceptions to report failures that should invalidate the
-transaction.
 
 Another subtle case is catching an exception inside a transactional method:
 
@@ -814,12 +790,10 @@ public void process() {
 }
 ```
 
-Catching the exception does not necessarily restore the transaction to a usable state.
+Catching the exception does not necessarily restore the transaction to a usable state. In PostgreSQL, a statement error
+can leave the underlying transaction aborted, and Spring may already have marked the transaction rollback-only.
 
-In PostgreSQL, a statement error can leave the underlying transaction aborted. Spring may also have marked the
-transaction rollback-only.
-
-If the method subsequently returns normally, the transaction may still fail during commit.
+Returning normally from the method does not guarantee that the transaction can be committed.
 
 Failures that invalidate the unit of work should generally propagate to the transaction boundary, where rollback and
 retry decisions can be made consistently.
