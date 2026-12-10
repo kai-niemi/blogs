@@ -1,15 +1,5 @@
+{{- /* Mermaid is loaded, initialized and rendered once per page by layouts/partials/extend_footer.html. */ -}}
+{{- .Page.Store.Set "hasMermaid" true -}}
 <div class="mermaid">
     {{ .Inner | safeHTML }}
 </div>
-
-{{ if not (.Page.Scratch.Get "mermaidLoaded") }}
-{{ .Page.Scratch.Set "mermaidLoaded" true }}
-<script type="module">
-    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-
-    mermaid.initialize({
-        startOnLoad: true,
-        theme: "neutral"
-    });
-</script>
-{{ end }}

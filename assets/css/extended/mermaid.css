@@ -1,12 +1,37 @@
+/*
+ * Mermaid diagrams (```mermaid fences and the mermaid shortcode).
+ * Rendering and theming: layouts/partials/extend_footer.html.
+ *
+ * Mermaid emits <svg width="100%" style="max-width: <natural>px" viewBox="...">,
+ * so a diagram shrinks with the content column. Shrinking is allowed down to
+ * --mermaid-min-scale of the diagram's natural width (exposed by the footer
+ * script as --mermaid-natural-width); beyond that the diagram keeps its size
+ * and scrolls horizontally inside its own container.
+ */
 .mermaid {
+    --mermaid-min-scale: 0.8;
     background: transparent !important;
-    color: #24292f;
+    color: var(--content);
     padding: 1rem 0;
     text-align: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
 }
 
-.mermaid svg {
-    max-width: 100%;
+.mermaid > svg {
+    display: block;
+    margin-inline: auto;
     height: auto;
+    min-width: calc(var(--mermaid-natural-width, 0) * var(--mermaid-min-scale) * 1px);
     background: transparent !important;
+}
+
+.mermaid:focus-visible {
+    outline: 2px solid var(--secondary);
+    outline-offset: 2px;
+}
+
+.mermaid.mermaid-rerendering {
+    visibility: hidden;
 }

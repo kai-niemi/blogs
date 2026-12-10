@@ -1,0 +1,103 @@
+{{- /*
+  Single Mermaid integration for the site (loaded, initialized and rendered here only).
+
+  Diagrams come from the render-codeblock-mermaid hook (```mermaid fences) and the
+  mermaid shortcode; both set .Page.Store "hasMermaid" while the page content is
+  rendered. .Content is evaluated first so the flag is known before the check.
+  This lives in extend_head rather than extend_footer because PaperMod renders the
+  footer with partialCached (shared between pages), so it cannot vary per page.
+  Module scripts are deferred, so this runs after the document has been parsed.
+*/ -}}
+{{- $_ := .Content -}}
+{{- if .Store.Get "hasMermaid" }}
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs';
+
+  const root = document.documentElement;
+
+  // Keep the original definitions so diagrams can be re-rendered on theme change.
+  const diagrams = Array.from(document.querySelectorAll('.mermaid'), (el) => ({ el, source: el.innerHTML }));
+
+  // PaperMod stores the active scheme in <html data-theme>, resolved in <head>
+  // from localStorage "pref-theme", site.Params.defaultTheme and prefers-color-scheme.
+  const activeScheme = () => {
+    const theme = root.dataset.theme;
+    if (theme === 'dark' || theme === 'light') return theme;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  };
+
+  // Expose each diagram's natural width to CSS (assets/css/extended/mermaid.css),
+  // and make diagrams that scroll horizontally reachable from the keyboard.
+  const scrollObserver = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      if (target.scrollWidth > target.clientWidth) {
+        target.setAttribute('tabindex', '0');
+      } else {
+        target.removeAttribute('tabindex');
+      }
+    }
+  });
+
+  const decorate = ({ el }) => {
+    const svg = el.querySelector(':scope > svg');
+    if (!svg) return;
+    const width = svg.viewBox.baseVal?.width;
+    if (width) svg.style.setProperty('--mermaid-natural-width', width);
+    scrollObserver.observe(el);
+  };
+
+  // Built-in Mermaid themes per PaperMod scheme. In dark mode two derived colours
+  // fall just short of WCAG AA text contrast and are adjusted: note text
+  // (#b8b6b6 on #474949, 4.49:1) and the edge label background (#ccc text on
+  // #585858, 4.43:1), which uses PaperMod's dark --entry colour instead.
+  const themes = {
+    light: { theme: 'default' },
+    dark: { theme: 'dark', themeVariables: { noteTextColor: '#e6e6e6', edgeLabelBackground: '#2e2e33' } },
+  };
+
+  let renderedScheme = null;
+  let rendering = false;
+
+  async function render() {
+    if (rendering) return;
+    rendering = true;
+    try {
+      while (renderedScheme !== activeScheme()) {
+        const scheme = activeScheme();
+        mermaid.initialize({
+          startOnLoad: false,
+          ...themes[scheme],
+        });
+
+        for (const d of diagrams) {
+          if (renderedScheme !== null) {
+            // Re-render: keep the current height and hide the restored source text.
+            d.el.style.minHeight = `${d.el.offsetHeight}px`;
+            d.el.classList.add('mermaid-rerendering');
+          }
+          d.el.removeAttribute('data-processed');
+          d.el.innerHTML = d.source;
+        }
+
+        try {
+          await mermaid.run({ nodes: diagrams.map((d) => d.el) });
+        } catch (e) {
+          console.error('Mermaid rendering failed', e);
+        }
+
+        for (const d of diagrams) {
+          d.el.classList.remove('mermaid-rerendering');
+          d.el.style.minHeight = '';
+          decorate(d);
+        }
+        renderedScheme = scheme;
+      }
+    } finally {
+      rendering = false;
+    }
+  }
+
+  new MutationObserver(render).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  render();
+</script>
+{{- end }}
