@@ -1,6 +1,7 @@
 ---
 title: "Read Patterns with Spring Data"
 series_weight: 3
+slug: "read-patterns-with-spring-data"
 lastmod: 2026-10-27
 date: 2022-07-24
 draft: false
@@ -18,8 +19,6 @@ cover:
 ---
 
 This article is the third in a series about data access with Spring Data.
-
-<!--more-->
 
 {{< series-nav >}}
 

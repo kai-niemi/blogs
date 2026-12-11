@@ -24,8 +24,6 @@ cover:
 
 This article is the first in a series about data access with Spring Data.
 
-<!--more-->
-
 {{< series-nav >}}
 
 We'll look at a selection of transaction management patterns, pitfalls, and implementation details when using

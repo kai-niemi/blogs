@@ -1,6 +1,7 @@
 ---
 title: "Write Performance with Spring Data"
 series_weight: 4
+slug: "write-performance-with-spring-data"
 date: 2022-07-24
 lastmod: 2026-10-27
 draft: false
@@ -18,8 +19,6 @@ cover:
 ---
 
 This article is the fourth in a series about data access with Spring Data.
-
-<!--more-->
 
 {{< series-nav >}}
 

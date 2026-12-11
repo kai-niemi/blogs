@@ -1,6 +1,7 @@
 ---
 title: "Write Patterns with Spring Data"
 series_weight: 2
+slug: "write-patterns-with-spring-data"
 date: 2022-07-24
 lastmod: 2026-11-19
 draft: false
@@ -18,8 +19,6 @@ cover:
 ---
 
 This article is the second in a series about data access with Spring Data.
-
-<!--more-->
 
 {{< series-nav >}}
 
