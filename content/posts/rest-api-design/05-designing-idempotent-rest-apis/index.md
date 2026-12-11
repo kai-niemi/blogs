@@ -2,6 +2,7 @@
 title: "Designing Idempotent REST APIs"
 description: "Stateless resource-state preconditions and idempotency keys for REST APIs, including concurrency control, retry guarantees, and implementation trade-offs."
 summary: "How do you safely retry a POST request when the outcome is unknown? Compare stateless preconditions and idempotency keys through funds transfers and order creation."
+slug: "designing-idempotent-rest-apis"
 date: 2022-10-19
 lastmod: 2026-12-11
 draft: false
@@ -11,15 +12,13 @@ tags:
   - API Design
   - Idempotency
   - Distributed Systems
-weight: 0
 series:
   - rest-api-design
-series_weight: 1
+series_weight: 5
 categories:
   - Software Engineering
 showToc: true
 TocOpen: false
-slug: "designing-idempotent-rest-apis"
 cover:
   image: "cover.webp"
   caption: 'Photo by [Growtika](https://unsplash.com/@growtika?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/diagram-k5AxNUn4c5o?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
