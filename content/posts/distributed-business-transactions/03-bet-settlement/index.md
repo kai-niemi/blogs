@@ -3,7 +3,7 @@ title: "Distributed Business Transactions, Part 3: Bet Settlement"
 subtitle: "Forward Recovery and Financial Idempotency"
 description: >-
   Coordinating concurrent placement and settlement, recovering unconfirmed payouts and preventing duplicate financial transactions.
-series_order: 3
+series_weight: 3
 date: 2026-12-10
 draft: false
 series:
@@ -43,6 +43,8 @@ result in another payment to the customer.
 
 There is another problem to address before we can even request the payout. What happens if a customer is still
 placing a bet on the race we are about to settle?
+
+{{< series-nav >}}
 
 > The source code used in this series is available on [GitHub](https://github.com/kai-niemi/betting-system/tree/main).
 

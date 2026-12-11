@@ -7,7 +7,7 @@ date: 2026-12-09
 draft: false
 series:
   - "Distributed Business Transactions"
-series_order: 2
+series_weight: 2
 categories:
   - Architecture
   - Distributed Systems
@@ -56,6 +56,8 @@ introduces another problem. **Several wagers can be placed concurrently against 
 budget without any of them being duplicates.**
 
 > The source code used in this series is available on [GitHub](https://github.com/kai-niemi/betting-system/tree/main).
+
+{{< series-nav >}}
 
 ## Placing a bet
 

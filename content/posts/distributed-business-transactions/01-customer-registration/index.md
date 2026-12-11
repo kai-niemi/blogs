@@ -7,7 +7,7 @@ date: 2026-12-08
 draft: false
 series:
   - "Distributed Business Transactions"
-series_order: 1
+series_weight: 1
 categories:
   - Architecture
   - Distributed Systems
@@ -34,6 +34,8 @@ rejected and the welcome bonus reversed. The transaction that granted the bonus,
 
 Now consider a different execution order. What if the instruction to reverse the welcome bonus arrives at the wallet
 before the instruction to grant it?
+
+{{< series-nav >}}
 
 In this series, I'll use a betting system demo to explore how distributed business transactions can be implemented using
 sagas instead of XA/2PC, without a dedicated workflow orchestration engine. The implementation uses Java, Spring Boot,
