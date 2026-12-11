@@ -1,10 +1,11 @@
 ---
 title: "Building a Hypermedia-Driven REST Client"
 description: "Exploring an unfamiliar REST API through HAL and HAL-FORMS, from discovering its entry point to implementing an interactive Java client."
+slug: "building-a-hypermedia-driven-rest-client"
 date: 2026-11-22
 lastmod: 2026-11-23
 draft: false
-weight: 3
+series_weight: 3
 tags:
   - REST
   - Java
@@ -20,11 +21,6 @@ cover:
   relative: true
   hiddenInList: true
 ---
-
-This article is part of a series on REST API design, demonstrating how a client can discover and follow HAL links and
-submit HAL-FORMS templates using the Order System implementation.
-
-{{< series-nav >}}
 
 I have the API root at `http://localhost:8090/`, but no list of endpoints to work from.
 
@@ -50,6 +46,11 @@ go. Sometimes you go north when you shouldn't.
 ![Text-only order management terminal](zork-terminal.svg)
 
 Hopefully, this API is a little more forgiving.
+
+This article is part of a series on REST API design, demonstrating how a client can discover and follow HAL links and
+submit HAL-FORMS templates using the Order System implementation.
+
+{{< series-nav >}}
 
 ## Where do I start?
 
@@ -185,9 +186,9 @@ That didn't work.
 }
 ```
 
-Apparently, the Order System requires an `Idempotency-Key` header when creating orders. HAL-FORMS doesn't provide a
-mechanism for describing required HTTP request headers, so this requirement isn't discoverable from the submission
-template.
+Apparently, the Order System requires an `Idempotency-Key` header when creating orders. HAL-FORMS doesn't define a
+standard mechanism for describing required HTTP request headers, so this requirement isn't discoverable from the
+submission template.
 
 The error identifies the missing requirement, but doesn't explain how to generate or manage idempotency
 keys. The application's [API contract](https://order-system.cloudneutral.se/guides/create-order/) 
@@ -333,8 +334,8 @@ The command doesn't need to know the template's name.
 There is a catch, though. HAL-FORMS doesn't define this association between link relations and templates. I'm
 relying on a convention used by the Order System, where the link and template advertise the same target URI.
 
-The comparison also uses exact string equality. It won't recognize equivalent URIs written differently, and
-it becomes ambiguous if several templates share the same target. For the interactions implemented by this client, 
+The comparison also uses exact string equality. It won't recognize equivalent URIs written differently, and template 
+selection becomes ambiguous if several templates share the same target.For the interactions implemented by this client, 
 it works. But I wouldn't put this into a general-purpose HAL-FORMS client without reconsidering how templates are selected.
 
 There's another shortcut in the implementation.
@@ -367,9 +368,9 @@ I now have the submission template and the request body. The remaining detail is
 I discovered earlier.
 
 The Order System scopes idempotency keys to the authenticated principal, or to a shared anonymous scope when there's no
-authentication. A UUID isn't required, so I'll use a readable key for this example. 
-Retrying the same attempt requires reusing the original submission, including its template, request body, and
-idempotency key. A new attempt needs a different key within the same scope.
+authentication. A UUID isn't required, so I'll use a readable key for this example. Retrying the same attempt requires 
+reusing the original submission details and idempotency key. In this client, that means retaining the template and 
+request body. A new attempt needs a different key within the same scope.
 
 These fixed keys are only for the local example. A client making new attempts against a shared deployment needs to
 generate distinct keys.
@@ -574,7 +575,8 @@ Template template = order.templateFor(deliveryLink)
 Response response = client.submit(template, null, Map.of());
 ```
 
-Unlike order creation and payment, the Order System doesn't require an `Idempotency-Key` header for delivery.
+Unlike order creation and payment, the Order System doesn't require an `Idempotency-Key` header for delivery. That
+doesn't, by itself, establish whether a delivery request is safe to retry.
 
 The order might have changed since I submitted the payment. Retrieving the representation again gives me the server's
 current view of which interactions are available.
