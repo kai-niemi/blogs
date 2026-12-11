@@ -1,9 +1,9 @@
 ---
 title: "Designing Idempotent REST APIs"
-description: "Explore two approaches to making REST API operations safer to retry: stateless resource-state preconditions and idempotency keys. Learn their guarantees, trade-offs, and concurrency considerations."
+description: "Stateless resource-state preconditions and idempotency keys for REST APIs, including concurrency control, retry guarantees, and implementation trade-offs."
 summary: "How do you safely retry a POST request when the outcome is unknown? Compare stateless preconditions and idempotency keys through funds transfers and order creation."
 date: 2022-10-19
-lastmod: 2026-11-18
+lastmod: 2026-12-11
 draft: false
 tags:
   - REST
@@ -14,26 +14,18 @@ tags:
 weight: 0
 series:
   - rest-api-design
+series_weight: 1
 categories:
   - Software Engineering
 showToc: true
 TocOpen: false
-aliases:
-  - /designing-idempotent-rest-apis/  
+slug: "designing-idempotent-rest-apis"
 cover:
   image: "cover.webp"
   caption: 'Photo by [Growtika](https://unsplash.com/@growtika?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/diagram-k5AxNUn4c5o?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
   relative: true
   hiddenInList: true
 ---
-
-This article is part of a series on REST API design, exploring client-server coupling, hypermedia, and the practical
-implications of building RESTful APIs.
-
-*Substantially revised October–November 2026, including a working idempotency key implementation using Java, Spring
-Boot, and PostgreSQL.*
-
-{{< series-nav >}}
 
 What happens when a client submits a payment or funds transfer, the server successfully processes it, but the response
 is lost?
@@ -56,6 +48,14 @@ In this article, we'll explore two approaches:
 
 We'll use a funds-transfer example to demonstrate both approaches, then examine a simpler idempotency-key implementation
 using order creation. We'll compare their guarantees, trade-offs, and concurrency considerations.
+
+This article is part of a series on REST API design, exploring client-server coupling, hypermedia, and the practical
+implications of building RESTful APIs.
+
+*Substantially revised October–November 2026, including a working idempotency key implementation using Java, Spring
+Boot, and PostgreSQL.*
+
+{{< series-nav >}}
 
 ## HTTP Safety and Idempotency
 
@@ -84,7 +84,7 @@ These are the methods' defined semantics. Individual POST or PATCH operations ca
 Although PATCH is not inherently idempotent, some patch operations are. For example, setting a field to a specific value
 can be idempotent, while incrementing a counter generally is not.
 
-For example, consider deleting a resource:
+Consider deleting a resource:
 
 ```http
 DELETE /accounts/123
@@ -110,8 +110,9 @@ This distinction becomes particularly important when implementing idempotent POS
 
 ## Why Idempotency Matters
 
-Distributed systems communicate over networks, and networks are [unreliable](https://en.wikipedia.org/wiki/Fallacies_of_distributed_computing).
-A client can send a request without knowing whether the server received it, processed it, or successfully committed its changes.
+Distributed systems communicate over networks, and networks are
+[unreliable](https://en.wikipedia.org/wiki/Fallacies_of_distributed_computing). A client can send a request without
+knowing whether the server received it, processed it, or successfully committed its changes.
 
 Consider a funds transfer between two accounts:
 
@@ -134,15 +135,15 @@ participant S as Server
     Note over C: Timeout
 ```
 
-The transfer completed successfully, but the response was lost.
-The client now faces an ambiguous outcome.
+The transfer completed successfully, but the response was lost. The client now faces an ambiguous outcome.
 
-- Did the server fail before processing the request? 
-- Did the transaction commit? 
+- Did the server fail before processing the request?
+- Did the transaction commit?
 - Was only the response lost?
 
-A timeout cannot answer these questions, and this is a [fundamental](https://en.wikipedia.org/wiki/Two_Generals%27_Problem) problem in distributed systems: 
-**the absence of a response does not imply the absence of an effect**.
+A timeout cannot answer these questions, and this is a
+[fundamental](https://en.wikipedia.org/wiki/Two_Generals%27_Problem) problem in distributed systems: **the absence of a
+response does not imply the absence of an effect**.
 
 The client might retry:
 
@@ -195,16 +196,15 @@ A stateless precondition allows the server to determine whether an operation may
 the affected resources, without storing a history of previous requests.
 
 The idea is similar to optimistic concurrency control. HTTP provides standardized conditional requests through headers
-such as `If-Match`, which compares an entity tag (ETag)
-against the selected representation of the target resource.
+such as `If-Match`, which compares an entity tag (ETag) against the selected representation of the target resource.
 
 For a transfer involving multiple accounts, however, we want to validate the combined state of several resources.
 
 Rather than treating a multi-resource token as an ETag for the `/transfers` collection, we'll use an application-defined
 precondition header.
 
-Unlike `If-Match`, this header defines an application-specific precondition over multiple resources. The API uses `412
-Precondition Failed` to indicate that the supplied token no longer matches the current resource versions.
+Unlike `If-Match`, this header defines an application-specific precondition over multiple resources. The API uses
+`412 Precondition Failed` to indicate that the supplied token no longer matches the current resource versions.
 
 Unlike idempotency keys, stateless preconditions do not identify individual operations. They prevent execution against
 unexpected resource state, which can protect against duplicate effects, but cannot establish whether a particular
@@ -258,9 +258,9 @@ Content-Type: application/json
 }
 ```
 
-The token represents the observed versions of both accounts.
-It is not a record of an operation, nor does it prove that a transfer has previously occurred.
-Because the server can recompute the token from current resource versions, it does not need to store the token itself.
+The token represents the observed versions of both accounts. It is not a record of an operation, nor does it prove that
+a transfer has previously occurred. Because the server can recompute the token from current resource versions, it does
+not need to store the token itself.
 
 The token is a concurrency-control mechanism, not an authorization credential. A deterministic hash does not prevent
 clients from constructing tokens if the underlying values are predictable. If the token must be tamper-resistant, the
@@ -311,7 +311,8 @@ COMMIT
 RETURN 201 Created
 ```
 
-The important requirement is that **precondition validation and the transfer execute atomically**.
+The important requirement is that **precondition validation and the transfer execute within the same transaction, with
+concurrency control that prevents conflicting operations from committing against the same resource versions**.
 
 Otherwise, two concurrent requests could both validate the same token before either updates the accounts.
 The transaction must ensure that only one conflicting operation can commit against a particular set of versions.
@@ -425,7 +426,8 @@ However, there are important limitations:
 - The server cannot replay the original response without separately recording the operation's outcome.
 
 There is also an important distinction between **preventing a duplicate effect** and **making an operation idempotent**.
-A state-based precondition can prevent a repeated transfer from executing after the first transfer changes the protected versions.
+A state-based precondition can prevent a repeated transfer from executing after the first transfer changes the protected
+versions.
 
 However, the mechanism is fundamentally conditional execution, not recognition of a previously submitted logical operation.
 For clients that need to recover the outcome of a request after a timeout, this limitation matters.
@@ -434,7 +436,8 @@ For clients that need to recover the outcome of a request after a timeout, this 
 
 An idempotency key identifies a logical operation independently of how many times the client submits it.
 
-Instead of obtaining a token derived from resource state, the client generates a unique identifier and includes it with the request:
+Instead of obtaining a token derived from resource state, the client generates a unique identifier and includes it with
+the request:
 
 ```http
 POST /transfers
@@ -451,7 +454,8 @@ Content-Type: application/json
 The server associates the key with the operation and its outcome.
 If the same request is submitted again using the same key, the server recognizes it as a retry rather than a new transfer.
 
-Unlike stateless preconditions, idempotency keys identify **the operation itself**, not the current state of the affected resources.
+Unlike stateless preconditions, idempotency keys identify **the operation itself**, not the current state of the affected
+resources.
 
 ### Request Deduplication
 
@@ -470,7 +474,7 @@ classDiagram
     }
 ```
 
-The request fingerprint represents the relevant parameters of the original operation.
+The request fingerprint represents the request inputs that determine the semantics of the original operation.
 The key should also be scoped appropriately, for example to a particular client or tenant, so unrelated clients cannot
 accidentally share the same namespace.
 
@@ -552,11 +556,12 @@ The critical requirement is that **the transfer and its completed idempotency re
 A database transaction can provide this guarantee when both the business operation and idempotency record reside in the
 same transactional database.
 
-The `IN_PROGRESS` state requires additional care. An implementation might register an in-progress operation before starting the business transaction, allowing concurrent
-requests to detect that execution is underway.
+The `IN_PROGRESS` state requires additional care. An implementation might register an in-progress operation before
+starting the business transaction, allowing concurrent requests to detect that execution is underway.
 
 If the server crashes, that registration must not permanently prevent retries. A lease, timeout, or recovery mechanism
-is needed.
+is needed. Recovery must also prevent the original execution and a subsequent attempt from independently committing
+the same business effect.
 
 Alternatively, an implementation can rely on transactional key claiming and database concurrency control without
 persisting a separate in-progress record. Concurrent requests may block or conflict until the original transaction
@@ -688,13 +693,14 @@ resource identifier.
 
 The Order System implementation uses PostgreSQL's `INSERT ... ON CONFLICT` to acquire idempotency keys atomically.
 
-A unique constraint on `(scope, idempotency_key)` combined with the conditional `INSERT ... ON CONFLICT` statement,
+A unique constraint on `(scope, idempotency_key)` combined with the conditional `INSERT ... ON CONFLICT` statement
 ensures that competing requests cannot independently acquire the same live key.
 
 The acquisition operation distinguishes three cases:
 
 - **New key:** A record is inserted with a generated resource identifier.
-- **Existing, unexpired key:** Acquisition returns no identifier. The server retrieves the existing record and verifies the request fingerprint.
+- **Existing, unexpired key:** Acquisition returns no identifier. The server retrieves the existing record and verifies
+  the request fingerprint.
 - **Existing, expired key:** The record is replaced with a new resource identifier and expiration time.
 
 The relevant SQL is:
@@ -762,7 +768,7 @@ Idempotency keys cannot necessarily be retained forever.
 A server might retain them for a configurable period, such as 24 hours, after which the records are eligible for
 deletion.
 
-Similar time-bounded deduplication mechanisms are used by messaging systems such as 
+Similar time-bounded deduplication mechanisms are used by messaging systems such as
 [NATS JetStream](https://docs.nats.io/learn/jetstream/publishing?_highlight=dedup#avoiding-duplicate-writes), where message
 identifiers are retained within a configurable window to suppress duplicate publications.
 
@@ -770,9 +776,8 @@ This creates an important limitation:
 
 **The deduplication guarantee applies only while the idempotency record remains valid and available.**
 
-If a client retries after the retention window, the server may treat the request as a new operation.
-Reusing a key after its expiration is treated as a new operation and may create another order, even if the original
-order still exists.
+If a client retries after the retention window, the server may treat the request as a new operation. In the Order System
+implementation, reusing an expired key may create another order, even if the original order still exists.
 
 The API should therefore define:
 
@@ -791,11 +796,10 @@ temporary HTTP idempotency records.
 
 ### Idempotency Is Not Exactly-Once Execution
 
-Idempotency keys are sometimes described as providing 
-*exactly-once semantics* by deduplication.
+Idempotency keys are sometimes described as providing *exactly-once semantics* by deduplication.
 
-That terminology deserves care.
-A request handler may execute multiple times because of client retries, server restarts, or database transaction retries.
+That terminology deserves care. A request handler may execute multiple times because of client retries, server restarts,
+or database transaction retries.
 
 What matters is that the intended business effect commits **no more than once** for a particular logical operation.
 
@@ -816,20 +820,21 @@ failure-handling mechanisms.
 
 ## Comparing the Approaches
 
-Both stateless preconditions and idempotency keys can help prevent unintended duplicate effects, but they provide different guarantees.
+Both stateless preconditions and idempotency keys can help prevent unintended duplicate effects, but they provide
+different guarantees.
 
-| Property                               | Stateless preconditions             | Idempotency keys                          |
-|----------------------------------------|-------------------------------------|-------------------------------------------|
-| Primary purpose                        | Optimistic concurrency control      | Request deduplication                     |
-| Identifies                             | Resource state or version           | Logical operation                         |
-| Requires initial request               | Usually                             | No, if client generates the key           |
-| Requires server-side operation history | No                                  | Yes                                       |
-| Protects against concurrent execution  | With atomic precondition validation | With atomic key claiming                  |
-| Recognizes an earlier operation        | No                                  | Yes                                       |
-| Can replay the original response       | Not inherently                      | Only if the response is retained          |
-| Requires retention management          | Not necessarily                     | Yes                                       |
-| Typical retry outcome                  | `412 Precondition Failed`           | Recorded result or existing resource      |
-| Main limitation                        | Cannot establish why state changed  | Requires storage and lifecycle management |
+| Property | Stateless preconditions | Idempotency keys |
+|---|---|---|
+| Primary purpose | Optimistic concurrency control | Request deduplication |
+| Identifies | Resource state or version | Logical operation |
+| Requires initial request | If the client must obtain a token | No, if client generates the key |
+| Requires server-side operation history | No | Requires a retained operation record |
+| Prevents conflicting or duplicate committed effects | With atomic validation and concurrency control | With atomic key claiming and execution |
+| Recognizes an earlier operation | No | Yes |
+| Can replay the original response | Not inherently | Only if the response is retained |
+| Requires retention management | Not necessarily | Yes |
+| Typical retry outcome | `412 Precondition Failed` | Recorded result or existing resource |
+| Main limitation | Cannot establish why state changed | Requires storage and lifecycle management |
 
 ### Idempotency-Key Implementation Trade-offs
 
@@ -846,7 +851,8 @@ Both stateless preconditions and idempotency keys can help prevent unintended du
 
 ### When to Use Stateless Preconditions
 
-Stateless preconditions are useful when the client intends to execute an operation against a particular version of one or more resources.
+Stateless preconditions are useful when the client intends to execute an operation against a particular version of one
+or more resources.
 
 Typical examples include:
 
@@ -892,9 +898,8 @@ Content-Type: application/json
 The idempotency key identifies the logical transfer across retries.
 The precondition ensures that the initial execution occurs only against the expected resource state.
 
-A retry of an already completed operation can return its recorded result without re-evaluating the original precondition.
+A retry of an already completed operation can return its recorded result without re-evaluating the original
+precondition. Otherwise, the state changes made by the original operation could cause a valid retry to fail its
+precondition.
 
 The API must define how these mechanisms interact, including which checks take precedence.
-
-The goal isn't to prevent retries, since reliable failure recovery often depends on them. 
-It is to ensure that retrying an operation doesn't produce unintended duplicate effects.
