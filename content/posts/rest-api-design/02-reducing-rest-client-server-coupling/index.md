@@ -1,10 +1,11 @@
 ---
 title: "Reducing REST Client-Server Coupling"
-description: "How runtime-discovered interactions reduce client-server coupling, accommodate changing workflows, and limit coordinated client updates."
+description: "How runtime-discovered interactions can reduce client-server coupling, accommodate changing workflows, and limit coordinated client updates."
+slug: "reducing-rest-client-server-coupling"
 date: 2026-11-18
 lastmod: 2026-11-20
 draft: false
-weight: 2
+series_weight: 2
 tags:
   - REST
   - API Design
@@ -18,11 +19,6 @@ cover:
   relative: true
   hiddenInList: true
 ---
-
-This article is part of a series on REST API design, examining how runtime-discovered interactions reduce client-server
-coupling and accommodate evolving workflows.
-
-{{< series-nav >}}
 
 Suppose a client retrieves an order:
 
@@ -53,8 +49,8 @@ if (order.status() == PLACED) {
 
 This client embeds an eligibility assumption: an order in the placed state can be canceled. It also relies on a
 predefined operation for submitting the cancellation request. Suppose the business introduces a cancellation deadline:
-orders may now be canceled only within 30 minutes of placement. The client-side condition is wrong, and consumers that
-copied the rule need attention.
+orders may now be canceled only within 30 minutes of placement. The client-side condition is no longer sufficient, 
+and consumers that copied the rule need to be updated.
 
 A server-computed `canCancel` property solves that problem without hypermedia:
 
@@ -82,6 +78,11 @@ Across many independently deployed consumers, even a small change can introduce 
 Hypermedia offers another option: communicate available interactions and their invocation details through resource
 representations, allowing clients to discover them at runtime.
 
+This article is part of a series on REST API design, examining how runtime-discovered interactions reduce client-server
+coupling and accommodate evolving workflows.
+
+{{< series-nav >}}
+
 ## Shared understanding: design time and runtime
 
 Every API requires a shared contract. Clients must understand the data they receive, the meaning of the operations they
@@ -104,9 +105,8 @@ not provide an equivalent, complete API description from which conventional type
 The two approaches can be combined. An API might use OpenAPI to document its domain models and supported interactions,
 while using hypermedia to communicate which interactions are currently available and how to invoke them.
 A client can retain generated domain models and strongly typed operations while resolving targets and submission details
-dynamically.
-
-The distinction is between **what the client must understand in advance** and **what the server communicates at runtime**.
+dynamically. The distinction is between **what the client must understand in advance** and 
+**what the server communicates at runtime**.
 
 ## From resource state to available interactions
 
@@ -137,8 +137,8 @@ In the Order System, an order in the `placed` state can advertise links such as:
 ```
 
 This abbreviated HAL representation contains resource data and links to related resources. The `os:cancel` and `os:pay`
-relations identify interactions offered for this order. The `os:` prefix is a HAL CURIE prefix, expanded through a relation
-URI template omitted here for brevity.
+relations identify interactions offered for this order. The `os` prefix is defined by a HAL CURIE declaration. The 
+compact relation identifiers expand to URIs using a relation URI template omitted here for brevity.
 
 The client does not have to infer cancellation eligibility from `status == placed`. It can inspect whether the cancellation
 interaction is advertised.
@@ -244,8 +244,8 @@ A client following `os:cancel` still depends on the meaning of cancellation, the
 used to interpret the representation. It need not know the cancellation URI in advance. With suitable HAL-FORMS processing,
 it can also discover supported submission details.
 
-Hypermedia therefore reduces coupling to **server-controlled interaction mechanics and availability**, not to the shared
-meaning of interactions or the client's business requirements.
+Hypermedia can therefore reduce coupling to **server-controlled interaction mechanics and availability**, without removing
+the need for shared understanding of interaction semantics or the client's business requirements.
 
 ## Evolving workflows without rewriting clients
 
@@ -281,6 +281,7 @@ The interaction has not changed, but its availability has. A client relying on `
 prematurely.
 
 But what happens when `os:pay` is absent?
+
 The client may need to refresh the representation, follow another advertised interaction, report that payment is
 unavailable, or stop processing. Which behavior is appropriate depends on the application's goal and contract.
 
