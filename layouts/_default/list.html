@@ -46,7 +46,7 @@
 {{- end }}
 
 {{- if and (eq .Kind "term") (eq .Data.Plural "series") }}
-    {{- $pages = $pages.ByParam "series_order" }}
+    {{- $pages = sort $pages "Params.series_weight" "asc" }}
 {{- else }}
     {{- $pages = $pages.ByPublishDate.Reverse }}
 {{- end }}
