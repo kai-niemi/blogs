@@ -1,4 +1,4 @@
 ---
 title: "Series"
-description: "Browse articles by technical subject."
+description: "Collections of related technical articles."
 ---

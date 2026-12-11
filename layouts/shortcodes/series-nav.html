@@ -2,24 +2,24 @@
 {{- $series := $current.GetTerms "series" -}}
 
 {{- with $series -}}
-  {{- $term := index . 0 -}}
-  {{- $pages := sort $term.Pages "Params.series_weight" "asc" -}}
+{{- $term := index . 0 -}}
+{{- $pages := sort $term.Pages "Params.series_weight" "asc" -}}
 
-  <nav class="series-nav" aria-label="Article series">
+<nav class="series-nav" aria-label="Article series">
     <div class="series-nav-title">
-      Data Access with Spring Data
+        {{ $term.Title }}
     </div>
 
     <ol>
-      {{- range $pages }}
+        {{- range $pages }}
         <li>
-          {{- if eq .RelPermalink $current.RelPermalink }}
+            {{- if eq .RelPermalink $current.RelPermalink }}
             <strong aria-current="page">{{ .Title }}</strong>
-          {{- else }}
+            {{- else }}
             <a href="{{ .RelPermalink }}">{{ .Title }}</a>
-          {{- end }}
+            {{- end }}
         </li>
-      {{- end }}
+        {{- end }}
     </ol>
-  </nav>
+</nav>
 {{- end }}
