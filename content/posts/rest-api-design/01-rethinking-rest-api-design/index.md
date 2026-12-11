@@ -1,10 +1,11 @@
 ---
 title: "Rethinking REST API Design"
 description: "Why REST's uniform interface deserves another look, beyond HTTP endpoints and generated clients."
+slug: "rethinking-rest-api-design"
 date: 2026-11-16
 lastmod: 2026-11-19
 draft: false
-weight: 1
+series_weight: 1
 tags:
   - REST
   - HTTP
@@ -19,16 +20,12 @@ cover:
   hiddenInList: true
 ---
 
-This article is the first in a series on REST API design, examining resource-oriented APIs, hypermedia, and the
-distinction between REST and conventional HTTP APIs.
-
-{{< series-nav >}}
-
 Most APIs described as RESTful expose resources through HTTP, use familiar methods such as GET, POST, PUT, and DELETE,
 and return JSON representations. OpenAPI specifications document the available operations, while generated clients make
 them straightforward to invoke.
 
-This approach works well for many applications but it raises an architectural question worth examining:
+This approach works well for many applications, but it raises an architectural question:
+
 **How much does a client need to know about the server to interact with it?**
 
 Consider an order management API. A client can create an order, retrieve it, pay for it, cancel it, or mark it as delivered.
@@ -63,6 +60,11 @@ and how to invoke it.
 
 What if the server could communicate both available interactions and their invocation details through a standardized
 mechanism?
+
+This article is the first in a series on REST API design, examining resource-oriented APIs, hypermedia, and the
+distinction between REST and conventional HTTP APIs.
+
+{{< series-nav >}}
 
 ## Discovering and submitting an order
 
@@ -116,8 +118,8 @@ The response advertises an order form through the `os:orders-form` relation:
 }
 ```
 
-The example omits unrelated links. The `os` prefix is a CURIE, a compact URI used to identify application-specific 
-link relations. It expands to a URI identifying the relation independently of the server's deployment location.
+The example omits unrelated links. The `os:orders-form` relation uses a CURIE (Compact URI), with `os` as its prefix.
+It expands to a URI identifying the relation independently of the server's deployment location.
 
 The `os:orders-form` link is also a URI template. Its `products` parameter determines how many product lines the generated
 form should contain.
@@ -129,7 +131,7 @@ curl -i 'http://localhost:8090/api/orders/form?products=1' \
   -H 'Accept: application/prs.hal-forms+json'
 ```
 
-Notice that the client discovers the form's location rather than constructing its path.
+The client discovers the form's location rather than constructing its path.
 
 ### Submitting the form
 
@@ -194,18 +196,22 @@ curl -i -X POST 'http://localhost:8090/api/orders' \
   }'
 ```
 
-The client submits the application data, not the entire HAL-FORMS representation.
-The Order System also requires an `Idempotency-Key` header when placing an order. Reusing the same key for retries allows
-the server to recognize repeated submissions of the same logical request rather than create duplicate orders.
+The client submits the application data, not the entire HAL-FORMS representation. The Order System also requires an
+`Idempotency-Key` header when placing an order. Reusing the same key for retries allows the server to recognize repeated
+submissions of the same logical request rather than create duplicate orders, within the key's retention period.
+
+See [Designing Idempotent REST APIs](/designing-idempotent-rest-apis/) for details on the idempotency key mechanism.
 
 This requirement is part of the API contract but isn't currently described by the HAL-FORMS template. The client must
-obtain that knowledge separately. A successful submission returns `201 Created`, with a `Location` header identifying 
-the new order resource. The client can then retrieve the created order or follow the links provided in its representation.
+obtain that knowledge separately.
+
+A successful submission returns `201 Created`, with a `Location` header identifying the new order resource. The client
+can then retrieve the created order or follow the links provided in its representation.
 
 ## Discovering available operations
 
-Creating an order is only the beginning of the interaction. The server returns a HAL representation describing the newly
-created resource and its relationships.
+After creating an order, the server returns a HAL representation describing the newly created resource and its
+relationships.
 
 For example:
 
@@ -270,8 +276,8 @@ The representation includes a cancellation template:
 }
 ```
 
-The client now has the information needed to invoke cancellation. The empty `properties` array indicates that the
-operation requires no input properties.
+The client now knows the HTTP method and target URI for cancellation. The empty `properties` array indicates that the
+template declares no input properties.
 
 ![Advertised interactions before and after order cancellation](order-affordances.svg)
 
@@ -317,15 +323,15 @@ validation, and code generation. HAL and HAL-FORMS provide controls within resou
 
 ## What hypermedia doesn't solve
 
-An automated hypermedia-driven client isn't equivalent to a web browser client. A browser can display an unfamiliar form
-and rely on a human to interpret it. An automated application cannot generally understand an unfamiliar business operation 
-simply because the server advertises it. 
+An automated hypermedia-driven client isn't equivalent to a human interacting with a web browser. A browser can display 
+an unfamiliar form and rely on a human to interpret it. An automated application cannot generally understand an 
+unfamiliar business operation simply because the server advertises it. 
 
 The Order System illustrates some of the remaining dependencies. Clients need to understand application-specific link
 relations and template conventions. They must also know about requirements not expressed in the representation, such
 as the `Idempotency-Key` header used when creating orders.
 
-And although the server advertises operations according to the resource's current state, that state can change before
+Although the server advertises operations according to the resource's current state, that state can change before
 a client submits its request. A client might retrieve an order with an `os:cancel` link, only for another request to
 change the order's state before cancellation is submitted. The server must evaluate the cancellation rules again rather 
 than treating the previously advertised link as authorization to proceed.
