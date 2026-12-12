@@ -3,7 +3,7 @@ title: "Why Do We Keep Calling It REST?"
 description: "How RPC conventions, API versioning, and familiar development practices obscure REST's architectural constraints and the long-term cost of client-server coupling."
 slug: "why-do-we-keep-calling-it-rest"
 date: 2026-11-23
-lastmod: 2026-12-11
+lastmod: 2026-12-12
 draft: false
 series_weight: 4
 tags:
@@ -70,8 +70,8 @@ Each supported version can carry its own compatibility requirements, tests, docu
 operational obligations. The migration cost isn't confined to the server either. Every independently maintained consumer
 may require development, testing, deployment, and coordination to move to the new contract.
 
-Versioning postpones the breaking change, but it doesn't remove the dependency that made the change breaking in the
-first place.
+Versioning postpones the need for existing consumers to accommodate a breaking change, but it doesn't remove the
+dependency that made the change breaking in the first place.
 
 The cost of maintaining compatibility can become substantial as versions, consumers, and supported behaviors accumulate.
 An organization can end up maintaining historical behavior long after the server has moved on. And because these
@@ -81,12 +81,10 @@ The `/v1` prefix isn't itself the problem. It merely makes the version boundary 
 clients depend on interaction details controlled by the server. When those details change, the clients must change with
 them, or the server must preserve the old contract.
 
-Versioning manages that dependency. It doesn't eliminate it.
-
 ### Stability through compatibility isn't independent evolution
 
-There's an important distinction between a server that can evolve without requiring client changes and one that can
-evolve because it preserves every interface its clients depend on.
+There's an important distinction between a server that can change interaction details without requiring client changes
+and one that can make those changes only by preserving its previous interaction contracts.
 
 Both may appear stable to consumers, but the latter achieves stability by retaining compatibility obligations.
 Versioning, compatibility layers, deprecation policies, and coordinated releases can make a tightly coupled architecture
@@ -135,9 +133,9 @@ Figure: Operation-oriented clients depend on predefined interaction details. Hyp
 currently available interactions from server representations. Both remain dependent on compatible media types and domain
 semantics.
 
-Versioning should be treated as a last-resort safeguard rather than the default mechanism for managing change.
-The objective is to facilitate change with minimal client impact while allowing the server to evolve independently.
-That means designing for change before introducing version boundaries.
+Introducing a new API version should be a last resort when a change could otherwise be accommodated without breaking
+existing consumers. The objective is to facilitate change with minimal client impact while allowing the server to
+evolve independently. That means designing for change before introducing version boundaries.
 
 Clients shouldn't need to know how the server organizes related resources, how interaction targets are constructed, or
 which server-controlled workflow rules determine the availability of an operation. The server should be free to change
@@ -193,11 +191,10 @@ much of the industry has come to understand REST API development.
 
 ## Application state is not resource state
 
-This distinction is central to understanding why hypermedia matters.
-
 Resource state is maintained by the server and communicated through representations. Application state concerns the
-client's progression through a workflow. A resource representation isn't merely a data carrier. It can also communicate
-the interactions currently available to the client, using links and forms to advertise possible state transitions.
+client's progression through interactions with the application. A resource representation isn't merely a data carrier.
+It can also communicate the interactions currently available to the client, using links and forms to advertise possible
+state transitions.
 
 Consider an order that can be canceled. A conventional client may know the cancellation endpoint in advance and
 independently determine when to invoke it. A hypermedia-driven client instead examines the order representation and
@@ -342,9 +339,9 @@ The answer depends on which costs we're counting.
 
 An OpenAPI-generated client offers familiar methods, type information, IDE completion, and relatively little
 infrastructure to implement manually. The immediate development experience is convenient. But generating code doesn't
-eliminate dependencies. It automates their implementation. Conventionally generated OpenAPI clients bind invocation
-details at build time, including operations, request contracts, and interaction targets. Those dependencies remain even
-when the application code only sees generated methods.
+eliminate dependencies. It automates their implementation. Conventionally generated OpenAPI clients embed predefined
+operations, request contracts, and URI templates in the generated code. Those dependencies remain even when the
+application code only sees generated methods.
 
 When those contracts change incompatibly, the client may need to be regenerated, adapted, tested, and redeployed.
 Alternatively, the server must continue supporting the old contract. The complexity hasn't disappeared. Some of it has
@@ -383,8 +380,8 @@ relation semantics and business decisions. The machinery for discovering and inv
 Libraries such as Spring HATEOAS provide some of that infrastructure, but higher-level client support remains limited,
 particularly for interpreting HAL-FORMS templates and selecting application-specific interactions.
 
-This is an important economic distinction. The cost of implementing reusable client infrastructure is incurred early and
-can be amortized across applications that share compatible interaction models.
+The cost of implementing reusable client infrastructure is incurred early and can be amortized across applications that
+share compatible interaction models.
 
 For long-lived APIs with independently maintained consumers, compatibility obligations can accumulate across years of
 server changes. Whether the cost of reducing those dependencies outweighs the additional client infrastructure depends
@@ -397,8 +394,8 @@ REST is designed to reduce may not justify the additional infrastructure. A tigh
 gRPC may be a better fit.
 
 Hypermedia-driven interaction discovery becomes particularly valuable when you don't control the client lifecycle.
-Without it, every change to an interaction detail the client has hardcoded means either coordinating with clients or
-supporting the old contract, and that cost comes back to the server.
+Changes to interaction details embedded in deployed clients can require coordinated client updates or continued support
+for the old contract, even when the underlying operation hasn't changed.
 
 An implementation can be simple precisely because it pushes complexity elsewhere, deferring the cost and distributing it
 across the system's lifetime. REST addresses part of that problem by reducing the information clients need to know about
@@ -439,15 +436,11 @@ An HTTP API is an HTTP API. An operation-oriented HTTP API may be exactly what t
 to call it REST when a more accurate description is available.
 
 *"We're building a resource-oriented HTTP API with an OpenAPI contract and generated clients. We don't need runtime
-hypermedia discovery because we can coordinate changes to our clients and server."* 
+hypermedia discovery because we can coordinate changes to our clients and server."*
 
-That's a defensible architectural decision. It describes both the implementation and the coupling the team has chosen 
+That's a defensible architectural decision. It describes both the implementation and the coupling the team has chosen
 to accept.
 
 REST already has a name.
 
-And that brings me back to the team whose API works, whose clients are happy, and whose server can supposedly evolve
-without problems.
-
-How many historical API versions are they still maintaining? How many consumers depend on them? And what would it
-actually take to retire the oldest one?
+For the team maintaining several API versions, what would it actually take to retire the oldest one?
