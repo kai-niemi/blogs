@@ -33,7 +33,7 @@ GET http://localhost:8090/api/orders/8e2f3a91-6d47-4c8b-9e13-2a7b5c0d4f62
 }
 ```
 
-We know the order's state, but can we cancel it or pay for it? Where are its items, and what request performs 
+We know the order's state, but can we cancel it or pay for it? Where are its items, and what request performs
 each operation?
 
 A conventional client developer learns these details from documentation, an OpenAPI description, or a generated SDK. The
@@ -49,10 +49,10 @@ if (order.status() == PLACED) {
 
 This client embeds an eligibility assumption: an order in the placed state can be canceled. It also relies on a
 predefined operation for submitting the cancellation request. Suppose the business introduces a cancellation deadline:
-orders may now be canceled only within 30 minutes of placement. The client-side condition is no longer sufficient, 
+orders may now be canceled only within 30 minutes of placement. The client-side condition is no longer sufficient,
 and consumers that copied the rule need to be updated.
 
-A server-computed `canCancel` property solves that problem without hypermedia:
+A server-computed `canCancel` property removes the need to duplicate that rule in the client:
 
 ```java
 Order order = api.getOrder(orderId);
@@ -105,7 +105,7 @@ not provide an equivalent, complete API description from which conventional type
 The two approaches can be combined. An API might use OpenAPI to document its domain models and supported interactions,
 while using hypermedia to communicate which interactions are currently available and how to invoke them.
 A client can retain generated domain models and strongly typed operations while resolving targets and submission details
-dynamically. The distinction is between **what the client must understand in advance** and 
+dynamically. The distinction is between **what the client must understand in advance** and
 **what the server communicates at runtime**.
 
 ## From resource state to available interactions
@@ -137,7 +137,7 @@ In the Order System, an order in the `placed` state can advertise links such as:
 ```
 
 This abbreviated HAL representation contains resource data and links to related resources. The `os:cancel` and `os:pay`
-relations identify interactions offered for this order. The `os` prefix is defined by a HAL CURIE declaration. The 
+relations identify interactions offered for this order. The `os` prefix is defined by a HAL CURIE declaration. The
 compact relation identifiers expand to URIs using a relation URI template omitted here for brevity.
 
 The client does not have to infer cancellation eligibility from `status == placed`. It can inspect whether the cancellation
@@ -177,7 +177,7 @@ Following `os:items` changes the client's navigation state without modifying the
 instead requests a resource-state change, which the server may accept or reject.
 
 The order's lifecycle can be modeled as a finite-state machine. That is a server-managed resource lifecycle, **not the
-client's application state machine**. A client can navigate through the application without reproducing every transition 
+client's application state machine**. A client can navigate through the application without reproducing every transition
 in the server's resource lifecycle.
 
 ![Server-side order lifecycle with cancellation and payment highlighted as currently advertised interactions](order-state-transitions.svg)
@@ -189,7 +189,7 @@ simplifies payment outcomes and other workflow details.*
 ## Discoverability is a form of decoupling
 
 Starting from an API entry point, a client can follow named relationships and inspect the interactions offered by each
-representation. Information discovered at runtime does not have to be embedded in every client. The degree of decoupling 
+representation. Information discovered at runtime does not have to be embedded in every client. The degree of decoupling
 depends on which details the server provides and which the client actually uses.
 
 ![What the client must know](coupling-dependencies.svg)
@@ -209,24 +209,24 @@ POST http://localhost:8090/api/orders/{id}/cancellation
 ```
 
 The operation still has the same meaning and accepts the same inputs. Only its URI has changed.
-Clients with `/cancel` embedded in their invocation logic continue working while the old endpoint remains supported. 
+Clients with `/cancel` embedded in their invocation logic continue working while the old endpoint remains supported.
 If the server removes it, those clients must update or rely on a compatibility mechanism.
 This applies to handwritten clients and generated SDKs with fixed URI templates.
 
 A client that discovers the cancellation target from the current representation can use `/cancellation` without changing
-its code, provided it reaches the order through a stable entry point or previously discovered link.
+its code, provided it can still retrieve the order representation.
 
 ### Invocation coupling
 
-URI independence does not imply independence from invocation details. A client might discover `os:cancel` but still 
+URI independence does not imply independence from invocation details. A client might discover `os:cancel` but still
 assume cancellation requires a `POST` request with a particular body.
 
 HAL-FORMS can reduce this dependency by describing the submission method, target, and input properties at runtime.
 There are limits. If the server adds a mandatory cancellation reason, a generic interactive client might render the new
 field and collect a value. An automated client cannot necessarily determine which reason is appropriate.
 
-Likewise, changing an HTTP method may affect semantics. A client must support the method and understand the interaction
-it performs.
+Likewise, changing an HTTP method may affect assumptions about safety, idempotency, caching, and retries. A client must
+support the method and understand the interaction it performs.
 
 ### Workflow coupling
 
@@ -234,7 +234,7 @@ A client may know how to invoke every operation but still assume the server foll
 transitions. It might assume that an order can always be paid when its status is `placed`, for example.
 
 Advertised controls let the client check which interactions are currently available rather than infer them entirely from
-resource state. This does not tell the client which interaction advances its goal, whether an unavailable interaction 
+resource state. This does not tell the client which interaction advances its goal, whether an unavailable interaction
 might become available later, or how to recover when no suitable interaction is offered.
 Those decisions remain part of the client's application logic.
 
@@ -312,8 +312,8 @@ Preserving the old endpoint may still be cheaper than introducing hypermedia. En
 compelling reason to adopt it.
 
 The more interesting case is an API with many independently maintained consumers and interactions that evolve over time.
-Compatible changes to interaction targets, submission mechanics, or the availability of known operations can sometimes be
-made without coordinating consumer releases.
+Compatible changes to interaction targets, submission mechanics, or the availability of known operations can be made
+without coordinating consumer releases.
 
 Compatibility depends on the client's existing capabilities, not merely on what the server advertises.
 The economic benefit depends on the frequency of those changes, the number of affected consumers, and the cost of
@@ -324,13 +324,11 @@ coordinating their releases.
 Runtime discovery shifts some responsibilities from design time to execution. Clients must understand HAL and HAL-FORMS
 processing conventions, while domain-specific relation semantics still need documentation.
 
-There are testing implications too. A client that discovers controls dynamically must be tested against representations 
+There are testing implications too. A client that discovers controls dynamically must be tested against representations
 with different combinations of available interactions, including missing, unfamiliar, and changing controls.
 
 Some mistakes that predefined operations might expose during compilation or contract testing may instead surface when a
 particular runtime interaction is encountered.
-
-The additional flexibility must justify the additional client infrastructure.
 
 For a small API with stable operations and easily updated consumers, predefined invocation contracts may be simpler. For
 a long-lived API with independently deployed consumers, reducing coordinated client releases may justify the investment.
@@ -342,7 +340,7 @@ A server can return HAL links and HAL-FORMS templates, but clients that ignore t
 request targets and workflow assumptions.
 
 Following the controls also does not guarantee that an interaction will succeed. Suppose a client retrieves a `placed`
-order and sees `os:cancel`. Before it submits the cancellation form, another request changes the order so that 
+order and sees `os:cancel`. Before it submits the cancellation form, another request changes the order so that
 cancellation is no longer permitted.
 
 The client submits the previously advertised request:
@@ -357,12 +355,14 @@ The server may respond:
 HTTP/1.1 409 Conflict
 ```
 
-The client followed the advertised interaction correctly, but the server rejected the request because 
-cancellation was no longer permitted. The client may need to retrieve the current representation before 
+The client followed the advertised interaction correctly, but the server rejected the request because
+cancellation was no longer permitted. The client may need to retrieve the current representation before
 deciding what to do next.
 
-The server must enforce authorization and revalidate business rules when processing the request. 
+The server must enforce authorization and revalidate business rules when processing the request.
 An advertised control is therefore not an authorization or execution guarantee.
 
-Hypermedia does not eliminate concurrency problems, retries, or network failures. It changes how clients discover and
-invoke interactions, not the guarantees required to execute them safely.
+Hypermedia changes how clients discover and invoke interactions, not the guarantees required to execute them safely.
+
+The server must enforce authorization and revalidate business rules when processing the request. An advertised control
+is therefore not an authorization or execution guarantee.
