@@ -1,12 +1,13 @@
 ---
 title: "Distributed Business Transactions, Part 1: Customer Registration"
 subtitle: "From At-Least-Once Delivery to Exactly-Once Effects"
-description: >-
-  Coordinating independently committed transactions using sagas, transactional outboxes, CDC and durable compensation.
+description: Coordinating independently committed transactions using sagas, transactional outboxes, CDC and durable compensation.
+slug: "distributed-business-transactions-part-1-customer-registration"
 date: 2026-12-08
+lastmod: 2026-12-12
 draft: false
 series:
-  - "Distributed Business Transactions"
+  - "distributed-business-transactions"
 series_weight: 1
 categories:
   - Architecture
@@ -35,8 +36,6 @@ rejected and the welcome bonus reversed. The transaction that granted the bonus,
 Now consider a different execution order. What if the instruction to reverse the welcome bonus arrives at the wallet
 before the instruction to grant it?
 
-{{< series-nav >}}
-
 In this series, I'll use a betting system demo to explore how distributed business transactions can be implemented using
 sagas instead of XA/2PC, without a dedicated workflow orchestration engine. The implementation uses Java, Spring Boot,
 CockroachDB and Kafka, including Kafka Streams for correlating messages.
@@ -57,6 +56,8 @@ Each of these journeys represents a distributed business transaction implemented
 the Saga pattern, see [this article](https://microservices.io/patterns/data/saga.html) for an introduction.
 
 I'll use customer registration to introduce the mechanisms shared by all three journeys.
+
+{{< series-nav >}}
 
 ## The betting system
 
@@ -172,8 +173,8 @@ registration fails after the bonus has been granted, it must be reversed through
 ## The first transaction
 
 The registration is initiated by an HTTP POST request to the customer service. The request must include an
-`Idempotency-Key` header, which allows the client to safely repeat the request if, for example, it doesn't receive a
-response.
+`Idempotency-Key` header, which allows the client to safely repeat the request within the key's retention period
+if, for example, it doesn't receive a response.
 
 The registration controller delegates the operation to `IdempotencyService`:
 
@@ -242,8 +243,8 @@ create table if not exists outbox
 );
 ```
 
-The computed aggregate ID identifies the entity (and in this case the saga), whereas the event ID identifies a
-particular message. Both are derived from the JSON payload and initially assigned the customer ID.
+The computed aggregate ID identifies the entity (and in this case the saga), whereas the event ID identifies an
+event within a service's outbox. Both are derived from the JSON payload and initially assigned the customer ID.
 
 The `@OutboxOperation` aspect in `betting-core` writes the returned journey through the outbox repository, which
 requires an existing transaction. The HTTP idempotency record, customer, saga and outbox event therefore commit in the
@@ -423,9 +424,9 @@ WHERE id = :id
   AND state IN (:from)
 ```
 
-If the update changes no rows, the saga has already been decided or does not exist. There is no need to process the
-replies again. If the transition succeeds, the coordinator updates the customer and writes the decision to its outbox,
-all within the same transaction.
+If the update changes no rows, the saga is no longer eligible for the requested transition or does not exist. There
+is no need to process the replies again. If the transition succeeds, the coordinator updates the customer and writes
+the decision to its outbox, all within the same transaction.
 
 The decision is published to the original `registration` topic, but with a different event ID. The request uses the
 customer ID as its event ID. The decision uses a deterministic ID derived from the saga ID:
