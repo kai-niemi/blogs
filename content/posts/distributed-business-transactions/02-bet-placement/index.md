@@ -1,12 +1,13 @@
 ---
 title: "Distributed Business Transactions, Part 2: Bet Placement"
 subtitle: "Beyond Financial Idempotency"
-description: >-
-  Preserving participant decisions across redelivery and enforcing spending constraints across concurrent business transactions.
+description: Preserving participant decisions across redelivery and enforcing spending constraints across concurrent business transactions.
+slug: "distributed-business-transactions-part-2-bet-placement"
 date: 2026-12-09
+lastmod: 2026-12-12
 draft: false
 series:
-  - "Distributed Business Transactions"
+  - "distributed-business-transactions"
 series_weight: 2
 categories:
   - Architecture
@@ -181,9 +182,10 @@ if (!sagaStepRepository.claim(sagaId, WAGER_STEP)) {
 Only after acquiring the claim does the wallet evaluate the request against the current account state. The financial
 transaction (if approved), the participant outcome and the outbox reply are written in the same database transaction.
 
-A subsequent delivery replays the recorded decision rather than evaluating the request again. This does not mean that a
-customer cannot place another wager after depositing funds. That would be a new business transaction with a different
-bet ID. The distinction is between repeating a request and making a new request.
+A subsequent delivery uses the recorded participant state rather than evaluating the request against the current
+account balance. This does not mean that a customer cannot place another wager after depositing funds. That would
+be a new business transaction with a different bet ID. The distinction is between repeating a request and making
+a new request.
 
 ## What can we afford to forget?
 
@@ -193,9 +195,10 @@ records of an approved wager:
 - The participant outcome in `saga_step`.
 - The financial transaction in the ledger.
 
-The latter is sufficient to establish that the wager was approved.
+The latter is sufficient to reconstruct the approval, provided any subsequent compensation remains recorded in
+the participant state.
 
-CockroachDB supports row-level TTL based on an expiration expression. In PostgreSQL, the same retention policy could 
+CockroachDB supports row-level TTL based on an expiration expression. In PostgreSQL, the same retention policy could
 be implemented using a scheduled cleanup job. The wallet uses the following expression for its participant records:
 
 ```sql
@@ -232,11 +235,11 @@ The customer service does not have the same luxury.
 
 ## Spending budgets
 
-A customer's account balance determines whether they can afford a wager. The spending budget determines whether the
-customer is permitted to place the wager within a given period. 
+A customer's account balance determines whether they can afford a wager. The spending budget imposes a separate
+constraint on how much the customer can wager within a given period.
 
 Period-based limits are common in the iGaming industry, where responsible gambling regulations often require operators
-to enforce limits on deposits, losses or other gambling activity. In this implementation, the limit applies to the 
+to enforce limits on deposits, losses or other gambling activity. In this implementation, the limit applies to the
 amount wagered.
 
 The default spending budget is USD 100 per minute, independently of the customer's wallet balance. The one-minute
@@ -353,15 +356,15 @@ clock to the next period and acquires another USD 300. Compensating the first pl
 The participant record is marked as `COMPENSATED` in the same transaction as the release, preventing another
 delivery of the rollback from releasing the same credits again.
 
-Spending period rows are configured to expire one day after their last change:
+Spending period rows become eligible for deletion one day after their last change:
 
 ```sql
 alter table spending_period set (ttl_expire_after = '1 day');
 ```
 
 The configured spending period is consequently limited to a maximum of one day. Otherwise, a row could expire while its
-spending period was still current, effectively giving the customer a fresh budget. If the original spending period row
-has already expired when the rollback arrives, there is nothing to release.
+spending period was still current, effectively giving the customer a fresh budget. Unlike the wallet's ledger, the
+aggregate amount spent does not tell us which individual placements contributed to that amount.
 
 The participant record is nevertheless retained. Unlike the wallet's ledger, the aggregate amount spent does not tell us
 which individual placements contributed to that amount. We cannot reconstruct an approved participant outcome from the
@@ -387,9 +390,13 @@ credit acquisition are rolled back together.
 This is considerably easier to reason about than updating an in-memory spending counter and trying to restore it
 through transaction synchronization callbacks whenever the database transaction fails.
 
-## When compensation is not an option
+## Recovering without compensation
 
 There is also a limit to what the coordinator knows about a placement that has timed out. A participant may have
 committed its operation without the coordinator receiving the corresponding reply. For bet placement, we can instruct
-the participants to compensate their operations. For a winning bet whose payout has already been credited to the
-customer's account, reversing the transaction is not the recovery strategy we want. That's the subject of Part 3.
+the participants to compensate their operations.
+
+For a winning bet whose payout has already been credited to the customer's account, reversing the transaction is not
+the recovery strategy we want.
+
+That's the subject of Part 3.
