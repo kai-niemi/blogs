@@ -21,7 +21,7 @@ cover:
     alt: "Industrial control panel with pressure and temperature gauges"
     caption: 'Photo by [Chris J. Walker](https://unsplash.com/photos/a-bunch-of-clocks-that-are-on-a-pole-E2zPzEzIiQ8) on Unsplash'
     relative: true
-    hiddenInList: true
+    hiddenInList: false
 ---
 
 Benchmarks such as TPC-C and workloads provided by tools like YCSB and sysbench are useful for comparing database

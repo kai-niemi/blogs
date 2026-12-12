@@ -26,7 +26,7 @@ cover:
   image: "cover.webp"
   caption: 'Photo by [YiChuan Li](https://unsplash.com/@liyichuan?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/three-horses-running-on-a-snowy-road-hXMYJf-ekVQ?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 A customer registers with an online betting operator and receives a welcome bonus. The bonus has already been booked in

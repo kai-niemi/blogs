@@ -17,7 +17,7 @@ cover:
   image: "cover.webp"
   caption: 'Photo by [Tingey Injury Law Firm](https://unsplash.com/@tingeyinjurylawfirm?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/brown-concrete-statue-of-man-9SKhDFnw4c4?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 Most APIs described as RESTful expose resources through HTTP, use familiar methods such as GET, POST, PUT, and DELETE,

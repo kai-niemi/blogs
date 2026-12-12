@@ -70,8 +70,12 @@
 {{- end }}
 
 <article class="{{ $class }}">
-    {{- $isHidden := (.Param "cover.hiddenInList") | default (.Param "cover.hidden") | default false }}
-    {{- partial "cover.html" (dict "cxt" . "IsSingle" false "isHidden" $isHidden) }}
+    {{- if and $.IsHome site.Params.showHomeThumbnails }}
+        {{- partial "entry_thumbnail.html" . }}
+    {{- else }}
+        {{- $isHidden := (.Param "cover.hiddenInList") | default (.Param "cover.hidden") | default false }}
+        {{- partial "cover.html" (dict "cxt" . "IsSingle" false "isHidden" $isHidden) }}
+    {{- end }}
     <header class="entry-header">
         <h2 class="entry-hint-parent">
             {{- .Title }}

@@ -15,7 +15,7 @@ cover:
   image: "cover.webp"
   caption: 'Photo by [Debby Hudson](https://unsplash.com/@hudsoncrafted?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/purple-flowers-on-paper-DR31squbFoA?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 This article is the second in a series about data access with Spring Data.

@@ -3,6 +3,11 @@ locale: "en-US"
 title: "CloudNeutral"
 theme: "PaperMod"
 
+imaging:
+  quality: 85
+  resampleFilter: Lanczos
+  anchor: Smart
+
 enableRobotsTXT: true
 
 taxonomies:
@@ -39,13 +44,12 @@ params:
   ShowBreadCrumbs: true
   ShowPostNavLinks: true
   showPostContent: false
+  showHomeThumbnails: true
   images:
     - "images/cover.webp"
-
   homeInfoParams:
     Title: "CloudNeutral"
     Content: "Distributed Systems · Databases · Software Architecture"
-
   profileMode:
     enabled: false
     title: "CloudNeutral"
@@ -53,6 +57,9 @@ params:
     imageUrl: "/images/cover.webp"
     imageWidth: 600
     imageHeight: 300
+  cover:
+    hidden: false
+    hiddenInList: false
 
 markup:
   highlight:

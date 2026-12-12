@@ -17,7 +17,7 @@ cover:
   image: "cover.webp"
   caption: 'Photo by [Steven Lynn](https://unsplash.com/@stvlynn?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/dancing-metal-figures-create-a-whimsical-art-display-LLyBAS4e2wQ?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 Suppose a client retrieves an order:

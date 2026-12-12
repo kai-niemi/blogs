@@ -17,7 +17,7 @@ cover:
   image: "cover.webp"
   caption: 'Photo by [Xeyale Aliyeva](https://unsplash.com/@xeyale?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/a-large-building-with-a-very-long-curved-roof-QBHSHrRsoeQ?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 "Our API works. Our clients are happy. We can evolve it without problems."

@@ -27,7 +27,7 @@ cover:
   image: "cover.webp"
   caption: 'Photo by [Alexander](https://unsplash.com/@blgnpic?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/a-group-of-people-riding-horses-down-a-dirt-track-7D0vm2QXT7A?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 A customer has USD 250 in their wallet and places a wager for the entire amount. The wallet approves its part of the

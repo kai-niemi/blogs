@@ -1,0 +1,21 @@
+{{- with .Params.cover.image }}
+{{- with $.Resources.GetMatch . }}
+{{- if eq .ResourceType "image" }}
+{{- $small := .Fill "140x100 webp q85 Smart" }}
+{{- $large := .Fill "280x200 webp q85 Smart" }}
+
+<figure class="entry-thumbnail">
+    <img
+            src="{{ $small.RelPermalink }}"
+            srcset="{{ $small.RelPermalink }} 140w,
+                            {{ $large.RelPermalink }} 280w"
+            sizes="(max-width: 600px) 90px, 140px"
+            width="140"
+            height="100"
+            loading="lazy"
+            decoding="async"
+            alt="">
+</figure>
+{{- end }}
+{{- end }}
+{{- end }}

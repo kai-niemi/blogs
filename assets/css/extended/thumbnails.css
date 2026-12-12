@@ -1,0 +1,43 @@
+.post-entry:has(.entry-thumbnail),
+.first-entry:has(.entry-thumbnail) {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    column-gap: 20px;
+    grid-template-areas:
+        "thumbnail header"
+        "thumbnail content"
+        "thumbnail footer";
+}
+
+.entry-thumbnail {
+    grid-area: thumbnail;
+    align-self: center;
+    margin: 0;
+}
+
+.entry-thumbnail img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+}
+
+article:has(.entry-thumbnail) .entry-header {
+    grid-area: header;
+}
+
+article:has(.entry-thumbnail) .entry-content {
+    grid-area: content;
+}
+
+article:has(.entry-thumbnail) .entry-footer {
+    grid-area: footer;
+}
+
+@media (max-width: 600px) {
+    .post-entry:has(.entry-thumbnail),
+    .first-entry:has(.entry-thumbnail) {
+        grid-template-columns: 90px minmax(0, 1fr);
+        column-gap: 12px;
+    }
+}

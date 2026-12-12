@@ -15,7 +15,7 @@ cover:
   image: "cover.webp"
   caption: 'Photo by [Leif Christoph Gottwald](https://unsplash.com/@project2204?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/modern-library-interior-with-white-shelves-and-stairs-wIVNGVvo_is?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 This article is the third in a series about data access with Spring Data.

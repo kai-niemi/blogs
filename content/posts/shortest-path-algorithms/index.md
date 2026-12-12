@@ -21,7 +21,7 @@ cover:
   alt: "Overhead view of people navigating a large wooden maze"
   caption: 'Photo by [Susan Q Yin](https://unsplash.com/@syinq) on [Unsplash](https://unsplash.com/photos/people-sitting-on-white-concrete-stairs-Ctaj_HCqW84)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 *Originally published in April 2022. Updated October 2026.*

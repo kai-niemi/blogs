@@ -18,7 +18,7 @@ cover:
     image: "cover.webp"
     caption: 'Photo by [Paul Macallan](https://unsplash.com/@pemacallan?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/orange-fruit-on-gray-concrete-pavement-yo8jVsFH5Co?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
     relative: true
-    hiddenInList: true
+    hiddenInList: false
 ---
 
 Several business drivers can justify adopting a multi-region deployment strategy:

@@ -15,7 +15,7 @@ cover:
   image: "cover.webp"
   caption: 'Photo by [Patrick Pahlke](https://unsplash.com/@p_pixels_p?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/black-and-red-computer-part-0kwAZN1hzGI?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 This article is the fourth in a series about data access with Spring Data.

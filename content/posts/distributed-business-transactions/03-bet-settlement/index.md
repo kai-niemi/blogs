@@ -27,7 +27,7 @@ cover:
   image: "cover.webp"
   caption: 'Photo by [Furkan Elveren](https://unsplash.com/@furkanelveren?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/a-group-of-horses-walking-down-a-dirt-road--10S7ywOw-w?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 The wallet has credited a customer's account with the payout from a winning bet. The financial transaction has

@@ -23,7 +23,7 @@ cover:
   image: "cover.webp"
   caption: 'Photo by [Growtika](https://unsplash.com/@growtika?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/diagram-k5AxNUn4c5o?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
   relative: true
-  hiddenInList: true
+  hiddenInList: false
 ---
 
 What happens when a client submits a payment or funds transfer, the server successfully processes it, but the response
