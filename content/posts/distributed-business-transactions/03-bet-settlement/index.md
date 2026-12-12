@@ -1,13 +1,14 @@
 ---
 title: "Distributed Business Transactions, Part 3: Bet Settlement"
 subtitle: "Forward Recovery and Financial Idempotency"
-description: >-
-  Coordinating concurrent placement and settlement, recovering unconfirmed payouts and preventing duplicate financial transactions.
+description: Coordinating concurrent placement and settlement, recovering unconfirmed payouts and preventing duplicate financial transactions.
+slug: "distributed-business-transactions-part-3-bet-settlement"
 series_weight: 3
 date: 2026-12-10
+lastmod: 2026-12-12
 draft: false
 series:
-  - "Distributed Business Transactions"
+  - "distributed-business-transactions"
 categories:
   - Architecture
   - Distributed Systems
@@ -44,9 +45,9 @@ result in another payment to the customer.
 There is another problem to address before we can even request the payout. What happens if a customer is still
 placing a bet on the race we are about to settle?
 
-{{< series-nav >}}
-
 > The source code used in this series is available on [GitHub](https://github.com/kai-niemi/betting-system/tree/main).
+
+{{< series-nav >}}
 
 ## Settling a race
 
@@ -141,8 +142,9 @@ establishing database connections:
 connection-init-sql: SET enable_shared_locking_for_serializable = on
 ```
 
-Several placements can hold a shared lock on the same race concurrently. There is no reason to serialize
-the placement of every bet on a race. Settlement, however, must wait for these transactions to complete.
+Several placements can hold a shared lock on the same race concurrently. There is no reason to serialize the
+placement of every bet on a race. Settlement, however, cannot acquire its exclusive lock while those shared locks
+are held.
 
 The following sequence illustrates the execution exercised by the integration test described below.
 
@@ -274,6 +276,7 @@ Every attempt to pay the same winning bet uses the same settlement ID.
 For a positive payout, the wallet's payout processor first looks for a financial transaction with that ID.
 If it finds an existing transaction of type `bet-wager-payout`, it returns an approval without consulting
 the customer or operator accounts. The ledger provides the evidence that the payout has already been booked.
+This relies on every request with the same settlement ID representing the same payout.
 
 If no transaction exists, the wallet validates the accounts and submits the transfer request. The transfer
 service performs its own lookup and uses a conditional insert to deal with concurrent attempts to book the
@@ -473,7 +476,7 @@ decision. The wallet will recognize the financial transaction and confirm it aga
 A missing confirmation and an explicit rejection are treated differently.
 
 The wallet rejects a positive payout that it has not already booked if it cannot find the customer's
-account or the associated operator account. The coordinator moves the saga from `AWAITING_PAYOUT` to 
+account or the associated operator account. The coordinator moves the saga from `AWAITING_PAYOUT` to
 `ABANDONED` and records the reason on the bet. The bet remains unsettled.
 
 ```mermaid
@@ -508,7 +511,7 @@ Rejecting a placement and failing to complete a payout have different business c
 the financial obligation remains.**
 
 There is no mechanism in this implementation for an operator to resume an abandoned payout explicitly.
-The absence of a retry limit should therefore not be confused with a guarantee that every winning bet will 
+The absence of a retry limit should therefore not be confused with a guarantee that every winning bet will
 eventually be paid.
 
 ## The cost of coordination
@@ -519,8 +522,8 @@ that a workflow engine such as [Temporal](https://temporal.io/) could assume.
 
 For registration and placement, the Kafka Streams join could be replaced by parallel activities whose
 results are collected by the workflow. The saga table and reaper could be replaced by durable workflow
-execution state, timers and activity retry policies. Settlement would not require an application-specific
-reaper to resend an unconfirmed payout.
+execution state, timers and activity retry policies. With the payout executed as a workflow activity,
+settlement would not require an application-specific reaper to resend an unconfirmed payout.
 
 The wallet would still need to distinguish a repeated activity execution from a new financial transaction.
 An activity can commit a payout to the database and fail before reporting its successful completion to
