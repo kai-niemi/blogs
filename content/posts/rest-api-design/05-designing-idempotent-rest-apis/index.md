@@ -4,7 +4,7 @@ description: "Stateless resource-state preconditions and idempotency keys for RE
 summary: "How do you safely retry a POST request when the outcome is unknown? Compare stateless preconditions and idempotency keys through funds transfers and order creation."
 slug: "designing-idempotent-rest-apis"
 date: 2022-10-19
-lastmod: 2026-12-11
+lastmod: 2026-12-12
 draft: false
 tags:
   - REST
@@ -48,8 +48,8 @@ In this article, we'll explore two approaches:
 We'll use a funds-transfer example to demonstrate both approaches, then examine a simpler idempotency-key implementation
 using order creation. We'll compare their guarantees, trade-offs, and concurrency considerations.
 
-This article is part of a series on REST API design, exploring client-server coupling, hypermedia, and the practical
-implications of building RESTful APIs.
+This article is part of a series on REST API design. The preceding articles explore how clients discover and invoke
+interactions. Here, we'll examine the guarantees needed when those interactions must be retried.
 
 *Substantially revised October–November 2026, including a working idempotency key implementation using Java, Spring
 Boot, and PostgreSQL.*
@@ -163,8 +163,6 @@ accounts.
 A reliable API should allow clients to recover from uncertain outcomes without accidentally duplicating business
 operations.
 
-There are different ways to address this, each with its own guarantees.
-
 ## Example: Transferring Funds Between Accounts
 
 Our running example is a transfer of 100 units from account A to account B:
@@ -187,12 +185,12 @@ The operation must satisfy several invariants:
 The first three requirements concern the correctness of the transfer itself.
 The fourth concerns **request idempotency**.
 
-We'll examine two approaches to addressing it.
-
 ## Approach 1: Stateless Preconditions
 
 A stateless precondition allows the server to determine whether an operation may execute based on the current state of
-the affected resources, without storing a history of previous requests.
+the affected resources, without storing a history of previous requests. Stateless in this context means that the server
+doesn't retain a record of previously submitted operations. Both approaches can satisfy REST's stateless interaction
+constraint.
 
 The idea is similar to optimistic concurrency control. HTTP provides standardized conditional requests through headers
 such as `If-Match`, which compares an entity tag (ETag) against the selected representation of the target resource.
@@ -284,8 +282,6 @@ Content-Type: application/json
 `Transfer-Precondition` is an illustrative, application-defined header, not a standardized HTTP conditional header.
 The server validates the token against the current account versions before executing the transfer.
 
-Conceptually:
-
 ```text
 BEGIN TRANSACTION
 
@@ -316,13 +312,19 @@ concurrency control that prevents conflicting operations from committing against
 Otherwise, two concurrent requests could both validate the same token before either updates the accounts.
 The transaction must ensure that only one conflicting operation can commit against a particular set of versions.
 
-Databases providing serializable transaction isolation, such as PostgreSQL and CockroachDB, are well suited to this pattern.
-Serializable isolation ensures that concurrent transactions produce results equivalent to **some serial** execution order.
-This guarantee depends on every relevant state modification advancing the corresponding resource version. Versions must
-not be reused or reset in ways that could make an earlier token valid again.
+Databases providing serializable transaction isolation, such as PostgreSQL and CockroachDB, are well suited to this
+pattern. Serializable isolation ensures that concurrent transactions produce results equivalent to **some serial**
+execution order.
 
-Contention may cause serialization failures that require retrying the transaction. The precondition must
-be re-evaluated on each attempt using the original client-supplied token, ensuring that a retry cannot silently proceed
+Serializable isolation isn't the only option. Explicit locking or conditional updates can also prevent conflicting
+operations from committing against the same resource versions under weaker isolation levels, provided validation and
+modification remain atomic.
+
+Regardless of the concurrency control mechanism, every relevant state modification must advance the corresponding
+resource version. Versions must not be reused or reset in ways that could make an earlier token valid again.
+
+Contention may cause serialization failures that require retrying the transaction. The precondition must be
+re-evaluated on each attempt using the original client-supplied token, ensuring that a retry cannot silently proceed
 against resource state that has since changed.
 
 ### What Happens on a Retry?
@@ -424,9 +426,9 @@ However, there are important limitations:
 - A failed precondition does not reveal whether the original operation succeeded.
 - The server cannot replay the original response without separately recording the operation's outcome.
 
-There is also an important distinction between **preventing a duplicate effect** and **making an operation idempotent**.
-A state-based precondition can prevent a repeated transfer from executing after the first transfer changes the protected
-versions.
+There is also an important distinction between **preventing a duplicate effect** through conditional execution and
+recognizing a previously submitted operation. A state-based precondition can prevent a repeated transfer from executing
+after the first transfer changes the protected versions.
 
 However, the mechanism is fundamentally conditional execution, not recognition of a previously submitted logical operation.
 For clients that need to recover the outcome of a request after a timeout, this limitation matters.
@@ -522,7 +524,7 @@ FUNCTION submitTransfer(key, request):
     IF result == IN_PROGRESS:
         ROLLBACK
         RETURN documentedInProgressResponse
-    
+
     IF result == FINGERPRINT_MISMATCH:
         ROLLBACK
         RETURN 422 Unprocessable Content
@@ -565,8 +567,6 @@ the same business effect.
 Alternatively, an implementation can rely on transactional key claiming and database concurrency control without
 persisting a separate in-progress record. Concurrent requests may block or conflict until the original transaction
 commits or aborts.
-
-The choice depends on the desired API behavior and persistence model.
 
 In either case, the server must distinguish between:
 
@@ -845,7 +845,7 @@ different guarantees.
 | Storage overhead         | Depends on response size      | Typically smaller          |
 | Resource deletion        | Response can remain available | Requires explicit handling |
 | Atomicity required       | Yes                           | Yes                        |
-| Request fingerprint      | Recommended                   | Recommended                |
+| Request equivalence validation | Required to detect conflicting key reuse | Required to detect conflicting key reuse |
 | Concurrent deduplication | Required                      | Required                   |
 
 ### When to Use Stateless Preconditions
@@ -894,11 +894,14 @@ Content-Type: application/json
 }
 ```
 
-The idempotency key identifies the logical transfer across retries.
-The precondition ensures that the initial execution occurs only against the expected resource state.
+The idempotency key identifies the logical transfer across retries. The precondition ensures that the initial execution
+occurs only against the expected resource state.
 
 A retry of an already completed operation can return its recorded result without re-evaluating the original
-precondition. Otherwise, the state changes made by the original operation could cause a valid retry to fail its
-precondition.
+precondition, provided the request matches the recorded operation and the caller is authorized to retrieve its result.
+
+Otherwise, the state changes made by the original operation could cause a valid retry to fail its precondition.
+
+The supplied precondition must be included when determining whether a repeated request matches the original operation.
 
 The API must define how these mechanisms interact, including which checks take precedence.
