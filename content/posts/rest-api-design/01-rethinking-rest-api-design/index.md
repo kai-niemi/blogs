@@ -175,7 +175,7 @@ The following excerpt shows the relevant properties:
 
 The template describes the HTTP method, submission target, content type, and expected properties.
 The actual representation provides additional metadata, including constraints on `customerId` and a link for discovering
-available customer selections. The `describedby` relation identifies a JSON Schema that describes the request structure 
+available customer selections. The `describedby` relation identifies a JSON Schema that describes the request structure
 and its constraints.
 
 Using the method, content type, and target advertised by the HAL-FORMS template, the client can submit the form's application data:
@@ -243,7 +243,7 @@ Location: http://localhost:8090/api/orders/5f213cd7-ce00-4338-9520-9fadc1267224
 ```
 
 The example omits unrelated properties and links. The `self` relation identifies the order resource, while `os:items`
-identifies its line-item collection. The `os:cancel` and `os:pay` relations identify interactions currently available 
+identifies its line-item collection. The `os:cancel` and `os:pay` relations identify interactions currently available
 for the order.
 
 In this API, the server advertises these relations according to the order's current state. This is an application-level
@@ -251,8 +251,8 @@ convention, not behavior enforced automatically by HAL.
 
 ### State-dependent affordances
 
-Suppose the client wants to cancel the order. The presence of `os:cancel` tells it that cancellation is currently available, 
-without requiring it to reproduce the server's eligibility rules. However, a HAL link alone doesn't specify the HTTP method 
+Suppose the client wants to cancel the order. The presence of `os:cancel` tells it that cancellation is currently available,
+without requiring it to reproduce the server's eligibility rules. However, a HAL link alone doesn't specify the HTTP method
 or request content required to perform the operation.
 
 The client can request the order using HAL-FORMS:
@@ -285,8 +285,8 @@ There is a distinction between the `os:cancel` link relation and the `"cancel"` 
 automatically associate the two identifiers. A client needs an API-specific convention to determine which template
 corresponds to the advertised interaction.
 
-Once the order is canceled, the server no longer advertises the cancellation affordance. The same principle applies 
-to other state-dependent operations. Their availability is determined by the server and communicated through the 
+Once the order is canceled, the server no longer advertises the cancellation affordance. The same principle applies
+to other state-dependent operations. Their availability is determined by the server and communicated through the
 resource representation.
 
 An advertised operation isn't a guarantee of success. State can change between retrieving the representation and
@@ -296,11 +296,11 @@ invoking the operation, so the server must still validate the request.
 
 The workflow illustrates **hypermedia as the engine of application state**, commonly abbreviated HATEOAS.
 Hypermedia is one of REST's defining architectural constraints, although it is frequently absent from APIs described
-as RESTful. 
+as RESTful.
 
 REST's uniform interface encompasses resource identification, manipulation through representations,
 self-descriptive messages, and hypermedia-driven application state. The last of these changes how clients interact with
-servers. Rather than relying entirely on predefined endpoint knowledge, clients discover available interactions through 
+servers. Rather than relying entirely on predefined endpoint knowledge, clients discover available interactions through
 resource representations.
 
 In the Order System, the client discovers the order form, submits it using an advertised template, follows the resulting
@@ -313,7 +313,7 @@ or `allowedActions`, leaving the client to map those capabilities to predefined 
 
 HAL-FORMS provides a standardized representation for describing how an operation can be invoked, including its method,
 target, and input properties. A reusable client component can interpret these controls and construct requests without
-knowing the target URI in advance. The application still needs to understand the operation's meaning and decide whether 
+knowing the target URI in advance. The application still needs to understand the operation's meaning and decide whether
 to invoke it.
 
 **Hypermedia doesn't eliminate coupling. It can reduce it by separating domain semantics from interaction mechanics.**
@@ -323,9 +323,9 @@ validation, and code generation. HAL and HAL-FORMS provide controls within resou
 
 ## What hypermedia doesn't solve
 
-An automated hypermedia-driven client isn't equivalent to a human interacting with a web browser. A browser can display 
-an unfamiliar form and rely on a human to interpret it. An automated application cannot generally understand an 
-unfamiliar business operation simply because the server advertises it. 
+An automated hypermedia-driven client isn't equivalent to a human interacting with a web browser. A browser can display
+an unfamiliar form and rely on a human to interpret it. An automated application cannot generally understand an
+unfamiliar business operation simply because the server advertises it.
 
 The Order System illustrates some of the remaining dependencies. Clients need to understand application-specific link
 relations and template conventions. They must also know about requirements not expressed in the representation, such
@@ -333,9 +333,9 @@ as the `Idempotency-Key` header used when creating orders.
 
 Although the server advertises operations according to the resource's current state, that state can change before
 a client submits its request. A client might retrieve an order with an `os:cancel` link, only for another request to
-change the order's state before cancellation is submitted. The server must evaluate the cancellation rules again rather 
-than treating the previously advertised link as authorization to proceed.
+change the order's state before cancellation is submitted. The server must evaluate the cancellation rules again
+rather than assuming the operation is still valid.
 
 In [Reducing REST Client-Server Coupling]({{< ref "/posts/rest-api-design/02-reducing-rest-client-server-coupling" >}}),
-we'll examine how changes to business rules and interaction details affect clients, and which dependencies runtime-discovered 
+we'll examine how changes to business rules and interaction details affect clients, and which dependencies runtime-discovered
 controls can reduce.
