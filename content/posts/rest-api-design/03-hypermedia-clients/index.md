@@ -24,8 +24,8 @@ cover:
 
 I have the API root at `http://localhost:8090/`, but no list of endpoints to work from.
 
-Suppose I'm tasked with building a client for an [order management API](https://order-system.cloudneutral.se/) 
-I've never seen before. The requirements are fairly straightforward, at least on paper: 
+Suppose I'm tasked with building a client for an [order management API](https://order-system.cloudneutral.se/)
+I've never seen before. The requirements are fairly straightforward, at least on paper:
 support placing orders, inspecting their contents, taking payments, and initiating delivery.
 
 I understand the business domain well enough. Orders contain products, payment precedes delivery, and cancellation
@@ -90,9 +90,9 @@ The `os` prefix is defined by a CURIE, allowing application-specific relation UR
 form. The Java client uses the full relation URI, `https://order-system.cloudneutral.se/rels/orders-form`, and resolves
 it against the CURIEs advertised by the server. It doesn't depend on the `os` abbreviation.
 
-The link's title suggests this is where I should go to create an order. Its URI contains `{?products}`, a URI-template 
-expression. For demonstration purposes, the Order System lets me specify how many product lines the generated order 
-form should contain. 
+The link's title suggests this is where I should go to create an order. Its URI contains `{?products}`, a URI-template
+expression. For demonstration purposes, the Order System lets me specify how many product lines the generated order
+form should contain.
 
 I'll request a form with just one product line to keep the example simple.
 
@@ -100,11 +100,11 @@ I'll request a form with just one product line to keep the example simple.
 curl -sS \
   -H 'Accept: application/prs.hal-forms+json' \
   -o order-form.json \
-  'http://localhost:8090/api/orders/form?products=1' && cat order-form.json  
+  'http://localhost:8090/api/orders/form?products=1' && cat order-form.json
 ```
 
 I'm requesting HAL-FORMS rather than HAL because I want to discover how to submit the order, not just where the
-form lives. For now, I've expanded the URI template manually and copied the resulting address into `curl`. 
+form lives. For now, I've expanded the URI template manually and copied the resulting address into `curl`.
 The Java client will need to handle that itself.
 
 ## How do I submit the order?
@@ -191,7 +191,7 @@ standard mechanism for describing required HTTP request headers, so this require
 submission template.
 
 The error identifies the missing requirement, but doesn't explain how to generate or manage idempotency
-keys. The application's [API contract](https://order-system.cloudneutral.se/guides/create-order/) 
+keys. The application's [API contract](https://order-system.cloudneutral.se/guides/create-order/)
 explains how idempotency keys are scoped and reused.
 
 I'll choose a key for this order creation attempt and try again.
@@ -239,7 +239,7 @@ built around a few classes:
 - `OrderSystemRels` defines the application-specific relations the client understands.
 
 It's not a general-purpose HAL-FORMS client. I've implemented enough to work with the Order System's representations
-and the interactions I need. 
+and the interactions I need.
 
 Let's see if I can place that order again, this time using my Java client.
 
@@ -280,7 +280,7 @@ public record Template(
 For now, I'm only interested in the information needed to submit a request. The record doesn't capture the
 HAL-FORMS property definitions.
 
-HAL-FORMS allows `target` and `contentType` to be omitted. The client applies the specification's defaults when 
+HAL-FORMS allows `target` and `contentType` to be omitted. The client applies the specification's defaults when
 constructing the `Template`: the representation's `self` URI for `target` and `application/json` for `contentType`.
 
 The `HypermediaClient` uses the template when constructing the request:
@@ -334,9 +334,9 @@ The command doesn't need to know the template's name.
 There is a catch, though. HAL-FORMS doesn't define this association between link relations and templates. I'm
 relying on a convention used by the Order System, where the link and template advertise the same target URI.
 
-The comparison also uses exact string equality. It won't recognize equivalent URIs written differently, and template 
-selection becomes ambiguous if several templates share the same target.For the interactions implemented by this client, 
-it works. But I wouldn't put this into a general-purpose HAL-FORMS client without reconsidering how templates are selected.
+The comparison also uses exact string equality. It won't recognize equivalent URIs written differently, and if several
+templates share the same target, it simply selects the first match. For the interactions implemented by this client, it
+works. But I wouldn't put this into a general-purpose HAL-FORMS client without reconsidering how templates are selected.
 
 There's another shortcut in the implementation.
 
@@ -368,8 +368,8 @@ I now have the submission template and the request body. The remaining detail is
 I discovered earlier.
 
 The Order System scopes idempotency keys to the authenticated principal, or to a shared anonymous scope when there's no
-authentication. A UUID isn't required, so I'll use a readable key for this example. Retrying the same attempt requires 
-reusing the original submission details and idempotency key. In this client, that means retaining the template and 
+authentication. A UUID isn't required, so I'll use a readable key for this example. Retrying the same attempt requires
+reusing the original submission details and idempotency key. In this client, that means retaining the template and
 request body. A new attempt needs a different key within the same scope.
 
 These fixed keys are only for the local example. A client making new attempts against a shared deployment needs to
@@ -434,7 +434,7 @@ Representation items = client.follow(order, OrderSystemRels.ITEMS);
 
 The `follow()` method resolves the relation against the representation and retrieves the linked resource.
 
-The order's `self` link identifies the same resource as the Location header. I'll use the link from the representation 
+The order's `self` link identifies the same resource as the Location header. I'll use the link from the representation
 to retrieve the order later.
 
 ```java
@@ -533,7 +533,7 @@ to the Order System, not HAL-FORMS. The timeout header is part of the applicatio
 
 The payment is `pending`. The representation also advertises `os:order`, linking back to the order being paid.
 
-The payment status tells me something about the payment, but not which interactions are available on the order. 
+The payment status tells me something about the payment, but not which interactions are available on the order.
 I still need to discover those from the server.
 
 There's no notification mechanism advertised for the payment's outcome. The payment's `self` link gives me a way to
@@ -603,8 +603,9 @@ submission, it has nothing to retry, even with the same idempotency key.
 
 The absence of `os:pay` tells the client that payment isn't currently advertised. It doesn't tell the client why.
 
-I could inspect the order's `status` property and try to work out what's happening, but that brings me back
-to encoding the server's workflow rules in the client. That's what I wanted to avoid.
+I could inspect the order's status property to see what happened. But inferring why payment is unavailable from that
+property would bring me back to encoding assumptions about the server's workflow in the client. That's what I wanted to
+avoid.
 
 The same applies to delivery. If `os:deliver` isn't present, the command can report that delivery isn't
 currently available. It can't necessarily explain why or suggest what to do instead.
@@ -617,8 +618,8 @@ against its current state.
 The baseline client reports HTTP errors through a `ProblemException`. It doesn't automatically retrieve the
 resource again and look for another interaction.
 
-For an interactive shell, that's a reasonable boundary. I can inspect the current representation and decide
-what to do next.
+For an interactive shell, that's a reasonable boundary. I can inspect the current representation and decide what to do
+next.
 
-But it leaves an interesting question. If the server stops advertising `os:pay`, should the client simply report that payment isn't available, or
-should it interpret the order's properties to explain why?
+If the server stops advertising `os:pay`, should the client simply report that payment isn't available, or should it
+interpret the order's properties to explain why?
