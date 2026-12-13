@@ -2,8 +2,8 @@
 title: "Transaction Management with Spring Data"
 series_weight: 1
 slug: "transaction-management"
-lastmod: 2026-11-19
 date: 2022-07-24
+lastmod: 2026-12-13
 draft: false
 series:
   - data-access
@@ -24,15 +24,14 @@ cover:
 
 This article is the first in a series about data access with Spring Data.
 
-{{< series-nav >}}
-
 We'll look at a selection of transaction management patterns, pitfalls, and implementation details when using
 Spring Boot with Spring Data JPA or JDBC. The topics include transaction boundaries, connection management, isolation
 and concurrency control, read-only transactions, and handling transaction failures.
 
-Each section addresses a separate concern, using PostgreSQL as the primary reference database. The examples examine how
-Spring's transaction abstractions interact with database behavior, particularly where transaction boundaries,
-concurrency, or failure handling are not immediately obvious.
+Using PostgreSQL as the primary reference database, we'll examine how Spring's transaction abstractions interact
+with the underlying database behavior.
+
+{{< series-nav >}}
 
 ## Transaction Boundaries and Scope
 
@@ -411,17 +410,18 @@ Serializable requires results equivalent to some serial execution.
 
 Database implementations differ in how they provide these guarantees.
 
-PostgreSQL maps READ UNCOMMITTED to READ COMMITTED because it does not permit dirty reads. Oracle supports neither READ
-UNCOMMITTED nor REPEATABLE READ, while MySQL InnoDB supports all four standard isolation levels, including dirty reads
-under READ UNCOMMITTED.
+PostgreSQL maps `READ UNCOMMITTED` to `READ COMMITTED` because it does not permit dirty reads.
+PostgreSQL's `REPEATABLE READ` also prevents phantom reads, although it can still permit serialization anomalies.
+Oracle supports neither `READ UNCOMMITTED` nor `REPEATABLE READ`, while MySQL InnoDB supports all four standard 
+isolation levels, including dirty reads under `READ UNCOMMITTED`.
 
 The SQL standard's isolation levels do not capture every possible concurrency anomaly. For a more detailed examination
-of their limitations, see
-[A Critique of ANSI SQL Isolation Levels](https://blog.acolyer.org/2016/02/24/a-critique-of-ansi-sql-isolation-levels/),
+of their limitations, see [A Critique of ANSI SQL Isolation Levels](https://blog.acolyer.org/2016/02/24/a-critique-of-ansi-sql-isolation-levels/), 
 a review of the influential 1995 paper by Berenson et al.
 
-`SERIALIZABLE` is intended to provide the strongest isolation guarantee, but its implementation and guarantees vary
-between databases. In PostgreSQL, concurrent transactions may encounter serialization failures and require retries.
+`SERIALIZABLE` provides the strongest of the four standard isolation guarantees. Database implementations differ
+in how they enforce serializability, and an isolation level's name alone does not establish its actual guarantees.
+In PostgreSQL, concurrent transactions may encounter serialization failures and require retries.
 These failures are a consequence of enforcing serializability, not a violation of it.
 
 Spring exposes isolation settings through `@Transactional`:
@@ -440,7 +440,9 @@ public void transfer(
 ```
 
 The setting applies when Spring starts a new physical transaction. A method joining an existing transaction generally
-inherits that transaction's isolation level.
+inherits that transaction's isolation level. Transaction managers derived from AbstractPlatformTransactionManager can 
+be configured to reject incompatible isolation declarations when joining an existing transaction through 
+`setValidateExistingTransaction(true)`.
 
 ### Lost Updates
 
@@ -511,7 +513,9 @@ public class Account {
 ```
 
 The JPA provider checks the entity's version when updating it. If another transaction has modified the entity in the
-meantime, the update fails with an optimistic locking exception.
+meantime, the update fails with an optimistic locking exception. Bulk updates and native SQL do not necessarily 
+participate in the provider's automatic version checking. Update paths that bypass it must preserve the versioning 
+convention explicitly.
 
 ```sql
 UPDATE accounts
@@ -576,8 +580,8 @@ Correct failure handling requires distinguishing errors that can be retried from
 
 ### Serialization Failures and Deadlocks
 
-PostgreSQL reports serialization failures using SQLSTATE `40001`. These can occur under `SERIALIZABLE` isolation when
-concurrent transactions cannot be committed in a serializable order. PostgreSQL can also report `40001` under
+PostgreSQL reports serialization failures using SQLSTATE `40001`. Under `SERIALIZABLE` isolation, PostgreSQL
+may abort transactions to prevent serialization anomalies. PostgreSQL can also report `40001` under
 `REPEATABLE READ`, including for concurrent update conflicts.
 
 Deadlocks are reported using SQLSTATE `40P01`.
@@ -612,7 +616,8 @@ Both serialization failures and deadlocks may be transient. Retrying the complet
 conflicting activity has completed.
 
 **The retry must start a new transaction.** Retrying an individual SQL statement inside a transaction that has already
-been aborted is generally insufficient.
+been aborted is generally insufficient. Reads and business decisions that depend on database state must also be 
+repeated within the new transaction.
 
 ### Ambiguous Commit Outcomes
 
@@ -748,7 +753,7 @@ Actual exception types depend on the persistence framework, transaction manager,
 `DeadlockLoserDataAccessException` is deprecated as of Spring Framework 6.0. Retry policies should be tested against the
 database errors the application encounters.
 
-The example also assumes that the transaction does not perform irreversible external side effects.
+The example also assumes that the transaction does not perform external side effects that cannot safely be repeated.
 
 Exponential backoff reduces retry frequency under contention, but deterministic delays can cause concurrent transactions
 to retry at approximately the same time. This may lead to repeated conflicts, particularly during periods of high
