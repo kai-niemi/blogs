@@ -1,9 +1,10 @@
 ---
 title: "Best-Effort One-Phase Commit and the Dual-Write Problem"
+description: "Understanding best-effort one-phase commit, dual-write failures, transaction ordering, and idempotency when coordinating databases, message brokers, and remote APIs."
+slug: "best-effort-one-phase-commit-and-the-dual-write-problem"
 date: 2024-05-15
 lastmod: 2026-12-10
 draft: false
-description: "Understanding best-effort one-phase commit, dual-write failures, transaction ordering, and idempotency when coordinating databases, message brokers, and remote APIs."
 tags:
   - distributed-systems
   - transactions
@@ -327,16 +328,16 @@ The receiving service must enforce this guarantee. Simply sending an idempotency
 idempotent.
 
 Idempotency keys must remain stable across retries of the same logical operation, including retries following an
-application restart. Generating a new key for each retry defeats the purpose.
+application restart. Generating a new key for each retry defeats the purpose. This means the key must either be 
+recoverable from a durable business identifier or be persisted before the first remote invocation. Otherwise, a 
+crash after the remote operation succeeds may leave the application unable to reconstruct the original key.
 
-For a deeper discussion, see [Designing Idempotent REST APIs](/posts/designing-idempotent-rest-apis/).
+For a deeper discussion, see [Designing Idempotent REST APIs](/designing-idempotent-rest-apis/).
 
 ## Related Coordination Patterns
 
 Best-effort 1PC is one approach to coordinating operations across transactional boundaries. Other patterns address
 different aspects of the dual-write problem and are often used in combination.
-
-These patterns provide different trade-offs between complexity, availability, and consistency.
 
 ### Transactional Outbox
 
@@ -427,6 +428,9 @@ Asynchronous workflows can also be harder to trace and reason about than a singl
 
 Sagas are often combined with transactional outbox and idempotent consumer patterns to make message-driven
 coordination more reliable.
+
+The [Distributed Business Transactions](/series/distributed-business-transactions/) series examines these patterns
+through three business transactions with different recovery requirements.
 
 ### XA and Two-Phase Commit
 
