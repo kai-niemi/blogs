@@ -1,5 +1,6 @@
 ---
 title: "Read Patterns with Spring Data"
+description: "Fetch strategies, N+1 queries, projections, entity graphs and persistence context management with Spring Data JPA and PostgreSQL."
 series_weight: 3
 slug: "read-patterns-with-spring-data"
 lastmod: 2026-10-27
@@ -9,8 +10,13 @@ series:
   - data-access
 categories:
   - Databases
-description: "Fetch strategies, N+1 queries, projections, entity graphs and persistence context management with Spring Data JPA and PostgreSQL."
-tags: ["Spring Data", "PostgreSQL", "JPA", "Hibernate", "SQL", "Performance"]
+tags:
+  - spring-data
+  - postgresql
+  - jpa
+  - hibernate
+  - sql
+  - performance
 cover:
   image: "cover.webp"
   caption: 'Photo by [Leif Christoph Gottwald](https://unsplash.com/@project2204?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/modern-library-interior-with-white-shelves-and-stairs-wIVNGVvo_is?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
@@ -19,8 +25,6 @@ cover:
 ---
 
 This article is the third in a series about data access with Spring Data.
-
-{{< series-nav >}}
 
 This time, we'll look at how JPA entity mappings and fetch strategies affect database read performance.
 
@@ -34,7 +38,9 @@ influence database access and choose the appropriate strategy for each operation
 
 The examples use PostgreSQL, Spring Data JPA, and Hibernate 6.
 
-# 1. Understanding Entity State
+{{< series-nav >}}
+
+## 1. Understanding Entity State
 
 Before looking at fetch strategies, it helps to understand how JPA manages entity instances.
 
@@ -49,7 +55,7 @@ An entity can exist in several states:
 The persistence context maintains the identity of managed entities and coordinates their synchronization with the
 database.
 
-## 1.1 The first-level cache
+### 1.1 The first-level cache
 
 Every JPA persistence context maintains a first-level cache of managed entities.
 
@@ -81,7 +87,7 @@ Hibernate also supports an optional second-level cache that can share cached ent
 Unlike the first-level cache, it requires explicit configuration and introduces additional consistency and cache
 invalidation considerations. It is best evaluated for specific access patterns rather than enabled indiscriminately.
 
-## 1.2 Entity references
+### 1.2 Entity references
 
 Sometimes an operation needs to establish an association without reading the referenced entity. For example, suppose
 we want to associate an order with an existing customer. A conventional implementation might load the customer first:
@@ -124,7 +130,7 @@ the foreign-key constraint.
 Entity references are useful when the application already knows the identifier and does not need the referenced entity's
 state.
 
-# 2. Choosing Fetch Strategies
+## 2. Choosing Fetch Strategies
 
 JPA supports two basic association fetch types:
 
@@ -149,7 +155,7 @@ does not need the associated data.
 
 A useful starting point is to declare associations as lazy and select the required fetch plan for each operation.
 
-## 2.1 Lazy loading
+### 2.1 Lazy loading
 
 Consider an order with associated items and a customer:
 
@@ -206,7 +212,7 @@ WHERE order_id = ?;
 Lazy loading avoids fetching data that the application never accesses, but it can become expensive when the same
 association is accessed across many entities.
 
-## 2.2 The N+1 query problem
+### 2.2 The N+1 query problem
 
 Suppose we load 100 orders and then access the items belonging to each order.
 
