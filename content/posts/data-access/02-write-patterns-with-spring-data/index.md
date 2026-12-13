@@ -1,16 +1,22 @@
 ---
 title: "Write Patterns with Spring Data"
+description: "Atomic updates, conditional writes, locking and upserts with Spring Data and PostgreSQL."
 series_weight: 2
 slug: "write-patterns-with-spring-data"
 date: 2022-07-24
-lastmod: 2026-11-19
+lastmod: 2026-12-13
 draft: false
 series:
   - data-access
 categories:
   - Databases
-description: "Atomic updates, conditional writes, locking and upserts with Spring Data and PostgreSQL."
-tags: ["Spring Data", "PostgreSQL", "JPA", "JDBC", "SQL", "Transactions"]
+tags:
+  - spring-data
+  - postgresql
+  - jpa
+  - jdbc
+  - sql
+  - transactions
 cover:
   image: "cover.webp"
   caption: 'Photo by [Debby Hudson](https://unsplash.com/@hudsoncrafted?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/purple-flowers-on-paper-DR31squbFoA?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
@@ -19,8 +25,6 @@ cover:
 ---
 
 This article is the second in a series about data access with Spring Data.
-
-{{< series-nav >}}
 
 This time, we'll focus on how to structure write operations to reduce contention, avoid unnecessary database round
 trips, and preserve application invariants.
@@ -34,7 +38,9 @@ In some cases, we can achieve better concurrency and performance by expressing t
 The examples use PostgreSQL, Spring Data JPA, and Spring JDBC. Most principles apply to relational databases in general,
 although their concurrency behavior may differ.
 
-# 1. Avoiding Read-Modify-Write
+{{< series-nav >}}
+
+## 1. Avoiding Read-Modify-Write
 
 A common persistence pattern is to read data from the database, modify it in application memory, and write the changes
 back.
@@ -66,7 +72,7 @@ WHERE id = ?;
 This is commonly referred to as the *read-modify-write* pattern. It provides a convenient programming model, but
 introduces a dependency between the value previously read and the value subsequently written.
 
-## 1.1 The concurrency problem
+### 1.1 The concurrency problem
 
 Consider an account with an initial balance of 100. Two concurrent transactions attempt to withdraw 30 and 50,
 respectively.
@@ -113,7 +119,7 @@ overwriting the first.
 Reading an entity before updating it is not inherently incorrect. The problem is making a decision using a value that
 may no longer represent the current database state when the modification takes place.
 
-## 1.2 Use atomic updates
+### 1.2 Use atomic updates
 
 When the operation can be expressed as a modification of an existing value, the initial read may be unnecessary.
 
@@ -167,8 +173,8 @@ participant T2 as Transaction 2
 
 Both withdrawals are reflected in the final balance without an application-level read-modify-write sequence.
 
-Atomic updates avoid lost updates caused by application-side calculations, but they do not eliminate transaction
-conflicts. Under serializable isolation, concurrent modifications may still require retries.
+Expressing the modification as a relative update avoids the lost-update problem illustrated above, but it does
+not eliminate transaction conflicts. Under serializable isolation, concurrent modifications may still require retries.
 
 If the row is also managed through JPA optimistic locking, the update must increment its version, as shown in the next
 section.
@@ -176,7 +182,7 @@ section.
 The benefit is that the database can perform the modification without an unnecessary read round trip or a calculation
 based on a potentially stale application-side copy.
 
-## 1.3 Protect invariants with conditional updates
+### 1.3 Protect invariants with conditional updates
 
 Atomic increments solve only part of the problem. Suppose an account must never have a negative balance unless
 explicitly permitted.
@@ -211,14 +217,16 @@ WHERE id = :id
   );
 ```
 
-The database updates the account only when the predicate is satisfied. The operation now expresses both the modification
-and the invariant in SQL.
+The database updates the account only when the predicate is satisfied. The operation now expresses both the 
+modification and its business preconditions in SQL.
 
 The version is incremented because the example assumes that the same account may also be modified through JPA entities
 using `@Version`. Keeping the version consistent allows those operations to detect intervening modifications.
 
-If the statement affects one row, the update succeeded. If it affects no rows, the account may not exist, may be closed,
-or may have insufficient funds. The application must distinguish these outcomes where necessary.
+If the statement affects one row, the modification succeeded within the current transaction. If it affects no rows,
+the account may not exist, may be closed, or may have insufficient funds. If the application needs to distinguish 
+these outcomes, a subsequent read under READ COMMITTED may observe a different account state from the one against 
+which the update was evaluated.
 
 With Spring's `JdbcTemplate`, we can execute the statement directly:
 
@@ -453,8 +461,8 @@ For a more detailed discussion of transaction isolation and locking, see the pre
 
 # 3. Avoiding Check-Then-Insert
 
-Checking whether a row exists before inserting it introduces an unnecessary database round trip and a potential race
-condition.
+Checking whether a row exists solely to decide whether to insert or update introduces an additional database
+round trip and a potential race condition.
 
 Consider a table containing account settings:
 
@@ -594,7 +602,7 @@ requirements, and the database's isolation guarantees.
 | Conditional `UPDATE`        | Enforcing a precondition during modification | Check affected-row counts                       |
 | `SELECT FOR UPDATE`         | Business logic requiring current row state   | Locks can increase waiting and deadlock risk    |
 | JPA optimistic locking      | Detecting stale entity state                 | Conflicts require application handling          |
-| `INSERT ... ON CONFLICT`    | Insert-or-update operations                  | Requires an appropriate unique constraint       |
+| `INSERT ... ON CONFLICT` | Insert-or-update operations | Requires an appropriate unique index or constraint |
 | Ordinary JPA entity updates | Domain operations involving managed entities | Understand generated SQL and isolation behavior |
 
 A few general principles are worth keeping in mind:
