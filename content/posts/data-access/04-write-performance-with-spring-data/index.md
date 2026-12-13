@@ -1,5 +1,6 @@
 ---
 title: "Write Performance with Spring Data"
+description: "JDBC batching, identifier generation, persistence context management and bulk inserts with Spring Data JPA and PostgreSQL."
 series_weight: 4
 slug: "write-performance-with-spring-data"
 date: 2022-07-24
@@ -9,8 +10,13 @@ series:
   - data-access
 categories:
   - Databases
-description: "JDBC batching, identifier generation, persistence context management and bulk inserts with Spring Data JPA and PostgreSQL."
-tags: ["Spring Data", "PostgreSQL", "JPA", "Hibernate", "SQL", "Performance"]
+tags:
+  - spring-data
+  - postgresql
+  - jpa
+  - hibernate
+  - sql
+  - performance
 cover:
   image: "cover.webp"
   caption: 'Photo by [Patrick Pahlke](https://unsplash.com/@p_pixels_p?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/black-and-red-computer-part-0kwAZN1hzGI?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)'
@@ -19,8 +25,6 @@ cover:
 ---
 
 This article is the fourth in a series about data access with Spring Data.
-
-{{< series-nav >}}
 
 This time, we'll look at how to improve write throughput when an application needs to insert, update, or delete large
 numbers of records.
@@ -37,7 +41,9 @@ transaction semantics and consistency guarantees required by the application.
 
 The examples use PostgreSQL, Spring Data JPA, and Hibernate 6.
 
-# 1. Understanding Write Throughput
+{{< series-nav >}}
+
+## 1. Understanding Write Throughput
 
 Consider an application that needs to insert 10,000 records using Spring Data JPA:
 
@@ -71,17 +77,18 @@ There are several distinct sources of overhead:
 - **Statement execution:** Parsing, planning, and executing SQL statements.
 - **Persistence context management:** Tracking managed entities and their state.
 - **Identifier generation:** Obtaining identifiers for newly persisted entities.
-- **Transaction processing:** Maintaining indexes, constraints, and transactional state.
+- **Database-side write processing:** Maintaining indexes, evaluating constraints, generating WAL, and managing
+  transactional state.
 
 Optimizing one of these costs does not necessarily eliminate the others.
 
-# 2. JDBC Batching
+## 2. JDBC Batching
 
 JDBC provides a batching mechanism that allows an application to group multiple statement executions. Rather than
 executing each statement independently, the application can add parameter sets to a batch and execute them together.
 Hibernate supports this mechanism for entity inserts, updates, and deletes.
 
-## 2.1 Enabling Hibernate batching
+### 2.1 Enabling Hibernate batching
 
 JDBC batching can be configured through Spring Boot:
 
@@ -141,7 +148,7 @@ SQL statement. The number of round trips and server-side statements depends on t
 
 The PostgreSQL driver can also rewrite compatible batched inserts (see section 6.2).
 
-## 2.2 Batching is not the same as saveAll()
+### 2.2 Batching is not the same as saveAll()
 
 Spring Data JPA provides `saveAll()`:
 
@@ -466,7 +473,7 @@ overhead when the application only needs to update a column.
 A bulk update can express the operation directly:
 
 ```java
-@Transactional
+@Transactional(propagation = Propagation.MANDATORY)
 @Modifying
 @Query("""
     UPDATE Order o
@@ -557,7 +564,7 @@ If the intent is to invalidate previously loaded versions after a bulk change, t
 numeric version field:
 
 ```java
-@Transactional
+@Transactional(propagation = Propagation.MANDATORY)
 @Modifying
 @Query("""
     UPDATE Order o
@@ -581,7 +588,7 @@ and handle mismatches appropriately.
 A bulk delete can remove expired events without loading them:
 
 ```java
-@Transactional
+@Transactional(propagation = Propagation.MANDATORY)
 @Modifying
 @Query("""
     DELETE FROM Event e
@@ -675,9 +682,9 @@ public void insertEvents(List<EventData> events) {
 }
 ```
 
-This avoids the overhead of entity materialization, dirty checking, and persistence-context management. The application
-also gains direct control over the SQL being executed. The tradeoff is that it no longer benefits from JPA entity
-lifecycle management for these operations.
+This avoids the overhead of managing JPA entities, including dirty checking and persistence-context management. 
+The application also gains direct control over the SQL being executed. The tradeoff is that it no longer benefits 
+from JPA entity lifecycle management for these operations.
 
 For straightforward bulk inserts, this may be desirable. For operations involving complex entity relationships,
 cascades, or domain behavior, JPA may still provide a more convenient programming model.
@@ -754,8 +761,5 @@ For a representative insert workload, useful comparisons include:
 The relative performance of these approaches depends on the workload. For small batches, the convenience of JPA may
 outweigh any measurable overhead. For large imports, avoiding entity management entirely can provide substantial
 benefits.
-
-The goal is not to replace JPA with SQL everywhere. It is to understand where the abstraction adds value, where it
-introduces overhead, and when a more direct database operation is appropriate.
 
 Choose the simplest approach that meets the application's throughput and consistency requirements.
